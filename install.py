@@ -34,7 +34,7 @@ PROGRAM = 'krunner_org_roam.py'
 
 DESKTOP = f"""[Desktop Entry]
 Name=org-roam
-Comment=The headlines of your org-roam notes: {PREFIX} WORDS
+Comment=The headlines of your org-roam notes: {PREFIX} WORDS, or {PREFIX} WORDS #tag
 Icon=emacs
 Type=Service
 X-KDE-PluginInfo-Author=Nicolas Vaughan
@@ -71,10 +71,14 @@ def command(program: str) -> str:
 def menu() -> str:
     return ('[Desktop Entry]\nType=Application\n'
             'Name=org-roam in KRunner\n'
-            'Comment=Settings of the org-roam runner\n'
+            'Name[es]=org-roam en KRunner\n'
+            'Comment=Settings of the org-roam runner, with a trial search\n'
+            'Comment[es]=Ajustes del lanzador de org-roam, con una búsqueda '
+            'de prueba\n'
             f'Exec={command("settings_dialog.py")}\n'
             'Icon=emacs\n'
-            'Categories=Settings;Utility;\n')
+            'Categories=Settings;Utility;\n'
+            'Keywords=org-roam;org;notes;krunner;emacs;\n')
 
 
 def service() -> str:

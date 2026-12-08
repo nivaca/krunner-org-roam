@@ -34,7 +34,7 @@ ROOT = Path(__file__).resolve().parent.parent
 TESTS = ROOT / "tests"
 #  Los archivos que más tardan, que arrancan primero (los demás siguen en
 #  orden alfabético)
-SLOW = ("test_notes.py", "test_runner.py")
+SLOW = ("test_zenodo.py", "test_notes.py", "test_runner.py")
 
 
 def files(names: list[str]) -> list[Path]:

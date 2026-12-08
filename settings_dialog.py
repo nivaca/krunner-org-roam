@@ -2,15 +2,21 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Nicolas Vaughan <nicolasvaughan@proton.me>
 # This file is part of krunner-org-roam. See the LICENCE.txt file for details.
-"""Los ajustes del runner de org-roam, en una ventana pequeña:
+"""La aplicación de ajustes del runner de org-roam:
 
     python3 settings_dialog.py
 
-El prefijo de una búsqueda (rn rosa), la carpeta de las notas, la base de
-datos de org-roam (o ninguna, y entonces se lee la carpeta entera), cuántos
-resultados mostrar y la orden que abre una nota.  Se guardan en
-runner_settings.path(), y el runner los ve en la consulta siguiente.  La
-ventana toma los colores y la letra de Plasma (kdeglobals), si los hay.
+Arriba, los ajustes: el prefijo de una búsqueda (org rosa), la carpeta de
+las notas, la base de datos de org-roam (o ninguna, y entonces se lee la
+carpeta entera), cuántos resultados mostrar, la orden que abre una nota y
+si se ofrece una nota nueva.  Debajo, cuántas notas y encabezados se
+encuentran con ellos, y una búsqueda de prueba, que responde como lo hará
+KRunner y abre la nota elegida (doble clic o Enter).  Al final, el
+historial de notas abiertas, que se puede borrar.
+
+Se guardan en runner_settings.path(), y el runner los ve en la consulta
+siguiente.  La ventana toma los colores y la letra de Plasma
+(kdeglobals), si los hay.
 """
 
 import argparse
@@ -20,6 +26,9 @@ import sys
 import tkinter as tk
 from tkinter import filedialog, font, messagebox, ttk
 
+import history
+import notes
+import opener
 import runner_settings
 from runner_settings import MOST_RESULTS, RunnerSettings, good_prefix
 
@@ -78,10 +87,11 @@ class Dialog:
         saved = runner_settings.load()
         self._look()
 
-        root.title('Settings of org-roam in KRunner')
+        root.title('org-roam in KRunner')
         frame = ttk.Frame(root, padding=16)
         frame.pack(fill='both', expand=True)
         frame.columnconfigure(1, weight=1)
+        self.frame = frame
 
         def label(row, text):
             ttk.Label(frame, text=text).grid(row=row, column=0, sticky='w',
@@ -127,21 +137,72 @@ class Dialog:
             row=5, column=1, columnspan=2, sticky='we', pady=4)
         muted(6, 'Empty: Emacs (the one running, or a new one).\n'
                  'Or a command, with {file} and {line}: kate -l {line} {file}')
+        # La nota nueva
+        self.new_note = tk.BooleanVar(value=saved.new_note)
+        ttk.Checkbutton(frame, variable=self.new_note, text=(
+            'Offer a new note with what was typed (org-roam capture, in '
+            'Emacs)')).grid(row=7, column=1, columnspan=2, sticky='w',
+                            pady=4)
         self.note = ttk.Label(frame, style='Muted.TLabel', justify='left')
-        self.note.grid(row=7, column=0, columnspan=3, sticky='w',
-                       pady=(12, 0))
+        self.note.grid(row=8, column=0, columnspan=3, sticky='w',
+                       pady=(8, 0))
         self.prefix.trace_add('write', lambda *_: self._show_note())
         self._show_note()
+
+        # Las notas que se encuentran con estos ajustes
+        ttk.Separator(frame).grid(row=9, column=0, columnspan=3,
+                                  sticky='we', pady=12)
+        label(10, 'Notes')
+        self.status = ttk.Label(frame, justify='left')
+        self.status.grid(row=10, column=1, columnspan=2, sticky='w')
+        # La búsqueda de prueba
+        label(11, 'Try a search')
+        self.query = tk.StringVar()
+        query = ttk.Entry(frame, textvariable=self.query, width=40)
+        query.grid(row=11, column=1, columnspan=2, sticky='we', pady=4)
+        query.bind('<Down>', lambda e: self._to_results())
+        query.bind('<Return>', lambda e: self._open_chosen() or 'break')
+        self.tree = ttk.Treeview(frame, columns=('headline', 'where'),
+                                 height=8, selectmode='browse',
+                                 show='headings')
+        self.tree.heading('headline', text='Headline', anchor='w')
+        self.tree.heading('where', text='Where', anchor='w')
+        self.tree.column('headline', width=300)
+        self.tree.column('where', width=260)
+        self.tree.grid(row=12, column=0, columnspan=3, sticky='nswe',
+                       pady=(4, 0))
+        self.tree.bind('<Double-1>', lambda e: self._open_chosen())
+        self.tree.bind('<Return>', lambda e: self._open_chosen() or 'break')
+        frame.rowconfigure(12, weight=1)
+        self.shown: dict[str, notes.Heading] = {}
+        # El historial
+        label(13, 'History')
+        line = ttk.Frame(frame)
+        line.grid(row=13, column=1, columnspan=2, sticky='we', pady=4)
+        self.remembered = ttk.Label(line)
+        self.remembered.pack(side='left')
+        ttk.Button(line, text='Forget', command=self._forget).pack(
+            side='right')
+        self._show_history()
+
+        # (el índice se rehace al cambiar la carpeta o la base)
+        self.index: notes.Index | None = None
+        self.index_for: tuple[str, str] = ('', '')
+        self._pending = None
+        for var in (self.folder, self.database, self.query, self.results):
+            var.trace_add('write', lambda *_: self._later())
+        self._refresh()
+
         buttons = ttk.Frame(frame, padding=(0, 16, 0, 0))
-        buttons.grid(row=8, column=0, columnspan=3, sticky='we')
+        buttons.grid(row=14, column=0, columnspan=3, sticky='we')
         save = ttk.Button(buttons, text='Save', command=self.save)
         save.pack(side='right')
         ttk.Button(buttons, text='Cancel',
                    command=root.destroy).pack(side='right', padx=(0, 6))
-        root.bind('<Return>', lambda e: self.save())
+        root.bind('<Control-s>', lambda e: self.save())
         root.bind('<Escape>', lambda e: root.destroy())
-        save.focus_set()
-        root.resizable(False, False)
+        query.focus_set()
+        root.minsize(640, 0)
         self._to_front()
 
     def _to_front(self):
@@ -169,6 +230,88 @@ class Dialog:
         if chosen:
             self.database.set(_tilde(chosen))
 
+    # ---- las notas y la búsqueda de prueba -------------------------------
+
+    def _later(self):
+        """Refreshes a moment after the typing stops."""
+        if self._pending is not None:
+            self.root.after_cancel(self._pending)
+        self._pending = self.root.after(250, self._refresh)
+
+    def _refresh(self):
+        """The index of the folder and database typed (made again if they
+        changed), what it finds, and the results of the trial search."""
+        self._pending = None
+        folder = self.folder.get().strip() or runner_settings.FOLDER
+        database = self.database.get().strip()
+        if self.index is None or self.index_for != (folder, database):
+            self.index = notes.Index(folder, database)
+            self.index_for = (folder, database)
+        try:
+            self.index.refresh()
+        except Exception as e:          # (una carpeta ilegible, por ejemplo)
+            self.status.config(text=f'Cannot read the notes: {e}')
+            return
+        count, headlines = self.index.counts()
+        if not count:
+            text = f'No notes in {folder}.'
+        else:
+            source = ("from org-roam's database" if self.index.source ==
+                      'database' else 'every .org file of the folder')
+            text = f'{count:,} notes, {headlines:,} headlines ({source}).'
+        self.status.config(text=text)
+        self._search()
+
+    def _search(self):
+        self.tree.delete(*self.tree.get_children())
+        self.shown = {}
+        query = self.query.get()
+        if not query.strip() or self.index is None:
+            return
+        found = self.index.search(query, self.chosen().results,
+                                  history.uses(history.load()))
+        for h in found:
+            where = ' › '.join([h.title] + h.path) if h.level else \
+                os.path.basename(h.file)
+            item = self.tree.insert('', 'end', values=(h.text, where))
+            self.shown[item] = h
+        if found:
+            first = self.tree.get_children()[0]
+            self.tree.selection_set(first)
+            self.tree.focus(first)
+
+    def _to_results(self):
+        if self.tree.get_children():
+            self.tree.focus_set()
+        return 'break'
+
+    def _open_chosen(self):
+        """The chosen result opened, as Enter does in KRunner."""
+        chosen = self.tree.selection()
+        h = self.shown.get(chosen[0]) if chosen else None
+        if h is None:
+            return
+        history.record(h.key())
+        opener.open_note(h.file, h.line, self.editor.get().strip())
+        self._show_history()
+
+    def _show_history(self):
+        n = len(history.load())
+        self.remembered.config(text=(
+            'No notes opened yet.' if not n else
+            f'{n} notes opened from KRunner: the bare prefix shows the '
+            'last ones,\nand the most used come first among equals.'))
+
+    def _forget(self):
+        if not history.load():
+            return
+        if messagebox.askyesno(parent=self.root, message=(
+                'Forget the notes opened so far?')):
+            history.clear()
+            self._show_history()
+
+    # ---- ajustes ---------------------------------------------------------
+
     def _show_note(self):
         """How to search, with the prefix being typed."""
         prefix = good_prefix(self.prefix.get())
@@ -176,7 +319,8 @@ class Dialog:
             text = 'The prefix is a word, without spaces.'
         else:
             text = (f'In KRunner, type: {prefix} WORDS, or {prefix} WORDS '
-                    '#tag for the notes with that tag.\n'
+                    '#tag for the notes with that tag;\n'
+                    f'{prefix} alone shows the notes opened last.  '
                     'Changes are seen at the next search.')
         self.note.config(text=text)
 
@@ -211,6 +355,15 @@ class Dialog:
         style.configure('TSpinbox', fieldbackground=field, foreground=text,
                         arrowcolor=text, background=button)
         style.configure('Muted.TLabel', foreground=c.get('muted', text))
+        style.configure('TCheckbutton', indicatorbackground=field,
+                        indicatorforeground=text)
+        style.map('TCheckbutton', background=[('active', window)])
+        style.configure('Treeview', background=field, fieldbackground=field,
+                        foreground=text)
+        style.configure('Treeview.Heading', background=button,
+                        foreground=text)
+        style.map('Treeview', background=[('selected', selection)])
+        style.map('Treeview.Heading', background=[('active', selection)])
 
     def chosen(self) -> RunnerSettings:
         try:
@@ -222,7 +375,8 @@ class Dialog:
             folder=self.folder.get().strip() or runner_settings.FOLDER,
             database=self.database.get().strip(),
             results=results,
-            editor=self.editor.get().strip())
+            editor=self.editor.get().strip(),
+            new_note=self.new_note.get())
 
     def save(self):
         if good_prefix(self.prefix.get()) is None:
@@ -255,7 +409,8 @@ def _tilde(path: str) -> str:
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description='The settings of org-roam in KRunner.')
+        description='The settings of org-roam in KRunner, with a trial '
+                    'search.')
     parser.parse_args(argv)
     root = tk.Tk(className='krunner-org-roam')
     Dialog(root)

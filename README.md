@@ -4,20 +4,25 @@ krunner-org-roam
 Version 1.0.
 
 The headlines of your [org-roam](https://www.orgroam.com/) notes in
-KRunner (KDE Plasma 6): type `rn` and some words, and the headlines that
+KRunner (KDE Plasma 6): type `org` and some words, and the headlines that
 have them appear, with the titles of the notes.
 
-    rn supposition          headlines and titles with "supposition"
-    rn ockham supp          every word, in the headline or above it
-    rn rosa #latin          only the notes (or headlines) tagged latin
+    org supposition          headlines and titles with "supposition"
+    org ockham supp          every word, in the headline or above it
+    org rosa #latin          only the notes (or headlines) tagged latin
+    org                      the notes opened last
 
-The search ignores case and accents (`galerias` finds "Galerías"), and
-each word may be the beginning of a word or any part of it.  A word that
-is not in the headline itself may be in the headlines above it or in the
-title of its note: `rn ockham supp` finds the headline "Supposition" of
-the note "Ockham on signification".  The headlines that are just the
-words come first, then those that begin with them, then the rest.
+The search ignores case, accents and apostrophes (`galerias` finds
+"Galerías", `ockhams razor` finds "Ockham's Razor"), and each word may be
+the beginning of a word or any part of it.  A word that is not in the
+headline itself may be in the headlines above it or in the title of its
+note: `org ockham supp` finds the headline "Supposition" of the note
+"Ockham on signification".  The aliases of a note or headline
+(`ROAM_ALIASES`) are searched as its own text, and what has
+`ROAM_EXCLUDE` is left out, as org-roam does.
 
+The headlines that are just the words come first, then those that begin
+with them, then the rest; among equals, those you open more often.
 Under each match KRunner shows where it is (the title of the note and the
 headlines above it, or the file name for a note) and its tags, those of
 the note (`#+filetags`) and of the headlines above included.
@@ -27,6 +32,11 @@ that is running (by `emacsclient`, in its frame, or a new one if it has
 none), or else in a new Emacs.  The actions copy an Org link to the
 headline (`[[id:…][…]]` if it has an ID, else a link to the file and the
 headline) and open the settings.
+
+The last match is "New note: WORDS", unless a note or headline already
+has that name: it makes a note with that title by org-roam's capture, in
+Emacs, with your capture templates (the `#tags` of the query are left out
+of the title).  It can be turned off in the settings.
 
 Which notes
 -----------
@@ -39,40 +49,94 @@ folder and its subfolders (not the hidden ones, such as `.git`).
 
 The headlines are read from the files themselves, since org-roam's
 database keeps only the headlines that have an ID.  The whole library is
-read when the runner starts (747 notes and about 1,400 headlines take
+read when the runner starts (747 notes and about 1,450 headlines take
 some 40 milliseconds); after that, a file is read again only when it has
 changed, and the files are checked at most every two seconds.  A note
 saved in Emacs is found at the next search.
 
-Settings
---------
+The settings app
+----------------
 
-In KRunner, `rn ?` (or `rn settings`) gives a single match, "org-roam
-settings", that opens a small window with the settings.  So do
-"org-roam in KRunner" in the application menu, the Settings action of
-each match, and `python3 settings_dialog.py`:
+"org-roam in KRunner", in the application menu, is a small app with the
+settings of the runner, a trial search and the history.  So do `org ?`
+(or `org settings`) in KRunner, the Settings action of each match, and
+`python3 settings_dialog.py`.  The settings are:
 
-- the prefix that starts a search (`rn` as usual): a word, without
+- the prefix that starts a search (`org` as usual): a word, without
   spaces;
 - the notes folder (`~/roamnotes` as usual);
 - org-roam's database (`~/.emacs.d/org-roam.db` as usual); empty, every
   `.org` file of the folder;
 - how many results to show, at most (12 as usual);
 - the command that opens a note: empty for Emacs, or another one with
-  `{file}` and `{line}`, such as `kate -l {line} {file}`.
+  `{file}` and `{line}`, such as `kate -l {line} {file}`;
+- whether to offer a new note.
 
-They are kept in `~/.config/krunner-org-roam/settings.ini`, and seen at
-the next search.  The window takes the colours and the font of Plasma.
+Below them, the app says how many notes and headlines those settings find
+(and whether from the database or from the folder), and has a search box
+that answers as KRunner will; a double click, or Enter, opens the chosen
+result.  At the bottom, Forget empties the history of notes opened.
+
+The settings are kept in `~/.config/krunner-org-roam/settings.ini`, and
+seen at the next search; the history, in
+`~/.local/state/krunner-org-roam/history.json` (the last 200 notes
+opened).  The app takes the colours and the font of Plasma.
 
 Installing
 ----------
 
-It needs Python 3.14 or later, and the D-Bus bindings of Python, which
-Fedora KDE usually has already:
+On Fedora, the easiest is the package from
+[Copr](https://copr.fedorainfracloud.org/coprs/nivaca/krunner-org-roam/),
+which `dnf upgrade` keeps up to date:
 
-    $ sudo dnf install python3-dbus python3-gobject
+    $ sudo dnf copr enable nivaca/krunner-org-roam
+    $ sudo dnf install krunner-org-roam
+    $ kquitapp6 krunner          # (it starts again when called)
 
-(and `python3-tkinter` for the settings window).  Then:
+It installs the runner for every user, in `/usr/share/krunner-org-roam`,
+with the same three files as `install.py` below, in `/usr/share`.  If you
+used `install.py` before, run `python3 uninstall.py` first, so that your
+own files do not hide the package's.  The releases on GitHub also have
+the RPM, signed, and its public key (`sudo rpm --import
+RPM-GPG-KEY-krunner-org-roam`, then `sudo dnf install
+./krunner-org-roam-*.noarch.rpm`).  The releases are all signed with the
+author's key, fingerprint `8187 0643 CA22 1AF9 0C30 554E BE68 32CD 3599
+4948`; a copy of the public key is in
+`packaging/RPM-GPG-KEY-krunner-org-roam`, and `packaging/build-rpm.sh
+--sign` signs only with that key.  `packaging/build-rpm.sh` builds it from
+this folder, `tools/release.py` publishes a release (a Copr build first,
+then the signed RPM and a ZIP of the source on GitHub, and the source on
+Zenodo), and `packaging/COPR.org` tells how; the version is that of
+`packaging/krunner-org-roam.spec`.
+
+A release has these files:
+
+    krunner-org-roam-VERSION-1.fc45.noarch.rpm   the package for Fedora, signed
+    krunner-org-roam-VERSION.zip                 the source, for install.py
+    FILE.asc                                     the signature of each file
+    SHA256SUMS, SHA256SUMS.asc                   the checksums, and their signature
+    RPM-GPG-KEY-krunner-org-roam                 the key that signs them all
+
+Every file, and the tag of the version, is signed with the same key.
+`tools/release.py` checks each signature with the published key before it
+publishes anything.  To check a download, import the key once, then check
+the file's signature and its checksum:
+
+    $ gpg --import RPM-GPG-KEY-krunner-org-roam
+    $ gpg --verify krunner-org-roam-VERSION-1.fc45.noarch.rpm.asc krunner-org-roam-VERSION-1.fc45.noarch.rpm
+    $ gpg --verify SHA256SUMS.asc SHA256SUMS && sha256sum -c --ignore-missing SHA256SUMS
+
+The RPM carries its signature inside too: after `sudo rpm --import
+RPM-GPG-KEY-krunner-org-roam`, `rpm -K` checks it.  The tag can be
+checked in a clone with `git tag -v vVERSION`.
+
+From a checkout (or the ZIP) instead, it needs Python 3.14 or later, the
+D-Bus bindings of Python, which Fedora KDE usually has already, and Tk
+for the settings app:
+
+    $ sudo dnf install python3-dbus python3-gobject python3-tkinter
+
+Then:
 
     $ python3 install.py
 
@@ -85,28 +149,32 @@ This writes three files, and restarts KRunner:
   lets D-Bus start `krunner_org_roam.py` the first time KRunner needs it.
   It stays running, with the headlines in memory, so each query is quick.
 - `~/.local/share/applications/krunner-org-roam-settings.desktop`: the
-  settings, in the application menu.
+  settings app, in the application menu.
 
 `python3 uninstall.py` (or `python3 install.py --uninstall`) removes
-them, stops the runner and restarts KRunner; this folder, the notes and
-the settings are left as they are.  After changing the program, run
-`install.py` again (it also stops the running runner).  The runner can be
-turned off in System Settings > Search > KRunner.
+them, stops the runner and restarts KRunner; this folder, the notes, the
+settings and the history are left as they are.  After changing the
+program, run `install.py` again (it also stops the running runner).  The
+runner can be turned off in System Settings > Search > KRunner.
 
 How it works
 ------------
 
 - `krunner_org_roam.py`: the D-Bus runner (the interface
-  `org.kde.krunner1`: Actions, Match, Run), and the opening of a note in
-  Emacs.
-- `notes.py`: which files, the reading of their titles, tags, IDs and
-  headlines, and the search; it knows nothing of D-Bus.
-- `settings_dialog.py`: the settings window; `runner_settings.py`: the
-  file that keeps them.
+  `org.kde.krunner1`: Actions, Match, Run).
+- `notes.py`: which files, the reading of their titles, tags, IDs,
+  aliases and headlines, and the search; it knows nothing of D-Bus.
+- `opener.py`: opening a note in Emacs (or another editor), and the
+  capture of a new note.
+- `history.py`: the notes opened, and how often.
+- `settings_dialog.py`: the settings app; `runner_settings.py`: the file
+  that keeps the settings.
 - `install.py`: the three files above; `uninstall.py` removes them.
 - `tests/`: `python3 tools/test.py` runs them, each file in a process of
   its own, all at the same time (they use notes made for them, never
   yours).
+- `packaging/`: the RPM's spec and `build-rpm.sh`; `tools/release.py`,
+  `tools/sign_release.py` and `tools/zenodo.py`: the release.
 
 To see what it does, stop it (`python3 -c 'import install;
 install.stop_runner()'`) and start it by hand, `python3

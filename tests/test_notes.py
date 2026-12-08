@@ -104,6 +104,30 @@ class TestParse(unittest.TestCase):
         hs = notes.parse('/n/a.org', '*bold* text\n *  indented\n*\n')
         self.assertEqual(len(hs), 1)
 
+    def test_aliases(self):
+        hs = notes.parse('/n/a.org', ':PROPERTIES:\n:ID: 1\n'
+                         ':ROAM_ALIASES: "Venerable Inceptor" Occam\n:END:\n'
+                         '#+title: William of Ockham\n'
+                         '* Razor\n:PROPERTIES:\n:ROAM_ALIASES: parsimony\n'
+                         ':END:\n')
+        self.assertEqual(hs[0].aliases, ['Venerable Inceptor', 'Occam'])
+        self.assertEqual(hs[1].aliases, ['parsimony'])
+
+    def test_excluded(self):
+        hs = notes.parse('/n/a.org', '#+title: A\n* Private\n:PROPERTIES:\n'
+                         ':ROAM_EXCLUDE: t\n:END:\n** Inside\n'
+                         '* Kept\n:PROPERTIES:\n:ROAM_EXCLUDE: nil\n:END:\n')
+        self.assertEqual([(h.text, h.path) for h in hs],
+                         [('A', []), ('Inside', ['Private']), ('Kept', [])])
+        top = notes.parse('/n/b.org', ':PROPERTIES:\n:ROAM_EXCLUDE: t\n'
+                          ':END:\n* One\n')
+        self.assertEqual([h.text for h in top], ['One'])
+
+    def test_key(self):
+        self.assertEqual(self.hs[0].key(), '/n/ockham.org')
+        self.assertEqual(self.hs[2].key(),
+                         '/n/ockham.org::Personal supposition')
+
     def test_links(self):
         hs = self.hs
         self.assertEqual(hs[0].link(), '[[id:aaaa-1111][Ockham on '
@@ -118,6 +142,8 @@ class TestHelpers(unittest.TestCase):
 
     def test_fold(self):
         self.assertEqual(notes.fold('Galerías ÑANDÚ'), 'galerias nandu')
+        self.assertEqual(notes.fold('Ockham’s'), 'ockhams')
+        self.assertEqual(notes.plain('ockhams razor: a'), 'ockhams razor a')
 
     def test_elisp_string(self):
         self.assertEqual(notes._elisp_string('"/a/b.org"'), '/a/b.org')
@@ -195,6 +221,34 @@ class TestIndex(unittest.TestCase):
         self.assertEqual(index.search('#rare')[0].text, 'Simple supposition')
         self.assertEqual(index.search('supposition #nothing'), [])
         self.assertEqual(index.search('  '), [])
+
+    def test_aliases_and_punctuation(self):
+        write(self.folder, 'c.org', ':PROPERTIES:\n:ROAM_ALIASES: Occam\n'
+              ':END:\n#+title: Ockham\'s Razor\n')
+        index = notes.Index(self.folder)
+        found = index.search("ockham's razor")
+        self.assertEqual(found[0].text, "Ockham's Razor")
+        self.assertTrue(notes.exact(found[0], 'ockhams razor'))
+        self.assertEqual(index.search('occam')[0].text, "Ockham's Razor")
+        self.assertTrue(notes.exact(index.search('occam')[0], 'Occam'))
+
+    def test_uses_break_ties(self):
+        index = notes.Index(self.folder)
+        first = index.search('suppos')
+        self.assertEqual(first[1].text, 'Simple supposition')
+        used = {first[2].key(): 3}
+        self.assertEqual(index.search('suppos', uses=used)[1].text,
+                         'Personal supposition')
+
+    def test_find_and_counts(self):
+        index = notes.Index(self.folder)
+        index.refresh()
+        self.assertEqual(index.counts(), (2, 7))
+        h = index.find(self.a + '::Galerías Condes')
+        self.assertEqual(h.line, 17)
+        self.assertEqual(index.find(self.a).level, 0)
+        self.assertIsNone(index.find(self.a + '::Gone'))
+        self.assertIsNone(index.find('/nowhere.org'))
 
     def test_most(self):
         index = notes.Index(self.folder)

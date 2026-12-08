@@ -12,20 +12,25 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import history  # noqa: E402
 import install  # noqa: E402
 import krunner_org_roam as kr  # noqa: E402
 import notes  # noqa: E402
+import opener  # noqa: E402
 import runner_settings  # noqa: E402
 
 
 class TestHelpers(unittest.TestCase):
 
     def test_strip_prefix(self):
-        self.assertEqual(kr.strip_prefix('rn rosa'), 'rosa')
-        self.assertEqual(kr.strip_prefix('RN Rosa #x'), 'Rosa #x')
-        self.assertIsNone(kr.strip_prefix('rnrosa'))
+        self.assertEqual(kr.strip_prefix('org rosa'), 'rosa')
+        self.assertEqual(kr.strip_prefix('ORG Rosa #x'), 'Rosa #x')
+        self.assertIsNone(kr.strip_prefix('orgrosa'))
         self.assertIsNone(kr.strip_prefix('rosa'))
         self.assertEqual(kr.strip_prefix('roam x', 'roam'), 'x')
+        # (el prefijo solo: las últimas notas)
+        self.assertEqual(kr.strip_prefix('org'), '')
+        self.assertEqual(kr.strip_prefix('Org '), '')
 
     def test_asks_settings(self):
         self.assertTrue(kr.asks_settings(' ? '))
@@ -38,18 +43,29 @@ class TestHelpers(unittest.TestCase):
         self.assertEqual(kr.subtext(hs[0]), 'o.org   :a:')
         self.assertEqual(kr.subtext(hs[2]), 'T › One   :a:b:')
 
+    def test_new_title(self):
+        self.assertEqual(kr.new_title(' Big  idea #draft '), 'Big idea')
+        self.assertEqual(kr.new_title('#draft'), '')
+
     def test_editor_command(self):
-        self.assertEqual(kr.editor_command('kate -l {line} {file}',
+        self.assertEqual(opener.editor_command('kate -l {line} {file}',
                                            '/n/a b.org', 7),
                          ['kate', '-l', '7', '/n/a b.org'])
         # (sin {file}, el archivo va al final)
-        self.assertEqual(kr.editor_command('gedit', '/n/a.org', 3),
+        self.assertEqual(opener.editor_command('gedit', '/n/a.org', 3),
                          ['gedit', '/n/a.org'])
 
     def test_emacs_eval_quotes(self):
-        text = kr.emacs_eval('/n/say "hi"\\.org', 12)
+        text = opener.emacs_eval('/n/say "hi"\\.org', 12)
         self.assertIn('(find-file "/n/say \\"hi\\"\\\\.org")', text)
         self.assertIn('(forward-line 11)', text)
+        self.assertEqual(text.count('('), text.count(')'))
+
+    def test_capture_eval(self):
+        text = opener.capture_eval('A "quoted" title')
+        self.assertIn('(org-roam-node-create :title "A \\"quoted\\" title")',
+                      text)
+        self.assertIn('(run-at-time 0 nil', text)
         self.assertEqual(text.count('('), text.count(')'))
 
 
@@ -59,7 +75,8 @@ class TestRunner(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         patcher = mock.patch.dict(os.environ,
-                                  {'XDG_CONFIG_HOME': self.tmp.name})
+                                  {'XDG_CONFIG_HOME': self.tmp.name,
+                                   'XDG_STATE_HOME': self.tmp.name})
         patcher.start()
         self.addCleanup(patcher.stop)
         self.folder = os.path.join(self.tmp.name, 'roam')
@@ -74,20 +91,44 @@ class TestRunner(unittest.TestCase):
 
     def test_not_ours(self):
         self.assertEqual(self.runner.Match('ockham'), [])
-        self.assertEqual(self.runner.Match('rn '), [])
+        # (sin historial, el prefijo solo no da nada)
+        self.assertEqual(self.runner.Match('org '), [])
 
     def test_match(self):
-        found = self.runner.Match('rn suppos')
-        self.assertEqual(len(found), 1)
+        found = self.runner.Match('org suppos')
+        # (la nota y, al final, la nota nueva)
+        self.assertEqual(len(found), 2)
+        self.assertEqual(found[1][0], 'new')
         key, text, _, kind, relevance, props = found[0]
         self.assertEqual(text, 'Supposition')
         self.assertEqual(kind, kr.POSSIBLE)
         self.assertEqual(props['subtext'], 'Ockham')
         self.assertEqual(self.runner.found[key].line, 5)
-        self.assertEqual(self.runner.Match('rn supposition')[0][3], kr.EXACT)
+        self.assertEqual(self.runner.Match('org supposition')[0][3], kr.EXACT)
+        # (una nota con ese título ya está: no se ofrece otra)
+        self.assertEqual(len(self.runner.Match('org supposition')), 1)
+
+    def test_new_note(self):
+        found = self.runner.Match('org Big idea #draft')
+        self.assertEqual(found[-1][:2], ('new', 'New note: Big idea'))
+        with mock.patch.object(opener, 'new_note') as made:
+            self.runner.Run('new', '')
+        made.assert_called_once_with('Big idea')
+        runner_settings.save(runner_settings.RunnerSettings(
+            folder=self.folder, database='', new_note=False))
+        self.assertEqual(self.runner.Match('org Big idea'), [])
+
+    def test_recent(self):
+        key = self.runner.Match('org signif')[0][0]
+        with mock.patch.object(opener, 'open_note'):
+            self.runner.Run(key, '')
+        found = self.runner.Match('org')
+        self.assertEqual([m[1] for m in found], ['Signification'])
+        # (lo abierto va primero entre iguales: ambos empiezan por «s»)
+        self.assertEqual(self.runner.Match('org s')[0][1], 'Signification')
 
     def test_settings_match(self):
-        found = self.runner.Match('rn ?')
+        found = self.runner.Match('org ?')
         self.assertEqual(found[0][0], 'settings')
         with mock.patch.object(self.runner, 'open_settings') as opened:
             self.runner.Run('settings', '')
@@ -96,7 +137,7 @@ class TestRunner(unittest.TestCase):
     def test_no_notes(self):
         runner_settings.save(runner_settings.RunnerSettings(
             folder=os.path.join(self.tmp.name, 'none'), database=''))
-        found = self.runner.Match('rn rosa')
+        found = self.runner.Match('org rosa')
         self.assertEqual(found[0][0], 'settings')
         self.assertIn('No org-roam notes', found[0][1])
 
@@ -107,18 +148,19 @@ class TestRunner(unittest.TestCase):
             f.write('* Rosa\n')
         runner_settings.save(runner_settings.RunnerSettings(
             folder=other, database=''))
-        self.assertEqual(self.runner.Match('rn rosa')[0][1], 'Rosa')
+        self.assertEqual(self.runner.Match('org rosa')[0][1], 'Rosa')
 
     def test_run(self):
-        key = self.runner.Match('rn ockham')[0][0]
+        key = self.runner.Match('org ockham')[0][0]
         with mock.patch.object(kr, 'copy_text') as copy:
             self.runner.Run(key, 'copy')
         copy.assert_called_once_with('[[id:x-1][Ockham]]')
-        with mock.patch.object(kr, 'open_note') as opened:
+        with mock.patch.object(opener, 'open_note') as opened:
             self.runner.Run(key, '')
         opened.assert_called_once_with(self.file, 1, '')
+        self.assertEqual(list(history.load()), [self.file])
         # (una clave vieja no hace nada)
-        with mock.patch.object(kr, 'open_note') as opened:
+        with mock.patch.object(opener, 'open_note') as opened:
             self.runner.Run('99', '')
         opened.assert_not_called()
 
@@ -128,11 +170,11 @@ class TestOpenNote(unittest.TestCase):
     def run_note(self, editor, client_status=0):
         """open_note, with its thread run at once and nothing started."""
         done = mock.Mock(returncode=client_status)
-        with mock.patch.object(kr.threading, 'Thread') as thread, \
-                mock.patch.object(kr.subprocess, 'run',
+        with mock.patch.object(opener.threading, 'Thread') as thread, \
+                mock.patch.object(opener.subprocess, 'run',
                                   return_value=done) as run, \
-                mock.patch.object(kr.subprocess, 'Popen') as popen:
-            kr.open_note('/n/a.org', 4, editor)
+                mock.patch.object(opener.subprocess, 'Popen') as popen:
+            opener.open_note('/n/a.org', 4, editor)
             thread.call_args.kwargs['target']()
         return run, popen
 
@@ -146,6 +188,16 @@ class TestOpenNote(unittest.TestCase):
         _, popen = self.run_note('', client_status=1)
         self.assertEqual(popen.call_args.args[0], ['emacs', '+4', '/n/a.org'])
 
+    def test_new_note_without_server(self):
+        done = mock.Mock(returncode=1)
+        with mock.patch.object(opener.threading, 'Thread') as thread, \
+                mock.patch.object(opener.subprocess, 'run',
+                                  return_value=done), \
+                mock.patch.object(opener.subprocess, 'Popen') as popen:
+            opener.new_note('Idea')
+            thread.call_args.kwargs['target']()
+        self.assertEqual(popen.call_args.args[0][:2], ['emacs', '--eval'])
+
     def test_other_editor(self):
         run, popen = self.run_note('kate -l {line}')
         run.assert_not_called()
@@ -154,6 +206,15 @@ class TestOpenNote(unittest.TestCase):
 
 
 class TestInstall(unittest.TestCase):
+
+    def test_version_is_the_spec(self):
+        # (la versión es la del spec, que tools/release.py lee)
+        spec = os.path.join(os.path.dirname(os.path.dirname(
+            os.path.abspath(__file__))), 'packaging', 'krunner-org-roam.spec')
+        with open(spec, encoding='utf-8') as f:
+            version = next(line.split()[1] for line in f
+                           if line.startswith('Version:'))
+        self.assertEqual(kr.VERSION, version)
 
     def test_exec_arg(self):
         self.assertEqual(install.exec_arg('/usr/bin/python3'),

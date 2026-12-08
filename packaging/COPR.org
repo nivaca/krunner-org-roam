@@ -1,0 +1,238 @@
+#+TITLE: Publishing krunner-org-roam RPMs on Fedora COPR
+#+AUTHOR: nivaca
+#+STARTUP: overview
+
+* Overview
+COPR (https://copr.fedorainfracloud.org) builds RPMs from a source RPM
+(SRPM) or straight from git, signs them with its own key, and publishes
+them as a dnf repository.
+- Project URL :: https://copr.fedorainfracloud.org/coprs/nivaca/krunner-org-roam/
+- Users install with :: =sudo dnf copr enable nivaca/krunner-org-roam && sudo dnf install krunner-org-roam=
+
+There are two ways to submit builds:
+1. *Upload an SRPM* built locally with =copr-cli=. This is the simplest way
+   and gives full control. See [[*Workflow A: upload an SRPM]].
+2. *SCM builds*: COPR clones the GitHub repo itself, and can rebuild on
+   every push or tag through a webhook. See [[*Workflow B: build from git (optional)]].
+
+* One-time setup
+** 1. Fedora account
+- Log in at https://copr.fedorainfracloud.org with your Fedora account
+  (FAS, https://accounts.fedoraproject.org). Create one first if needed.
+
+** 2. Install the client
+#+begin_src sh
+sudo dnf install copr-cli rpm-build rpmdevtools
+#+end_src
+
+** 3. API token
+- Open https://copr.fedorainfracloud.org/api/ while logged in.
+- Copy the block it shows into =~/.config/copr=:
+#+begin_src conf
+[copr-cli]
+login = <shown on the page>
+username = nivaca
+token = <shown on the page>
+copr_url = https://copr.fedorainfracloud.org
+#+end_src
+#+begin_src sh
+chmod 600 ~/.config/copr
+copr-cli whoami          # should print: nivaca
+#+end_src
+- *The token expires after 180 days.* The API page shows the expiry date.
+  When it runs out, download a new block and replace the file.
+
+** 4. Create the project
+List the chroots (build targets) on offer, then create the project:
+#+begin_src sh
+copr-cli list-chroots | grep -E '^fedora-(4[4-9]|rawhide)-x86_64'
+
+copr-cli create krunner-org-roam \
+  --chroot fedora-44-x86_64 \
+  --chroot fedora-45-x86_64 \
+  --chroot fedora-rawhide-x86_64 \
+  --description "The headlines of org-roam notes in KRunner (KDE Plasma 6)." \
+  --instructions "sudo dnf copr enable nivaca/krunner-org-roam && sudo dnf install krunner-org-roam"
+#+end_src
+- The package is =noarch= (pure Python), so one architecture per Fedora
+  release is enough: the x86_64 build installs on aarch64 too. The spec
+  needs python3-devel, desktop-file-utils, python3-dbus and
+  python3-gobject-base, all from Fedora.
+- Builds run without network by default (=--enable-net off=). That is
+  fine here because nothing is downloaded during =%build=.
+- You can also do all of this in the web UI: "New Project".
+
+** 5. Signing key
+All RPMs are signed with one key, the same on all the author's machines:
+=81870643CA221AF90C30554EBE6832CD35994948= (Nicolas Vaughan, RPM signing, ed25519, 2026).
+=build-rpm.sh= pins it (=SIGNING_KEY=); =--sign= uses only that key and stops
+if it isn't in this machine's keyring, and =release.py= checks for it
+first. A copy of the public key is in =packaging/RPM-GPG-KEY-krunner-org-roam=,
+published with every release; the one exported next to the RPMs must match it.
+
+The same key signs everything a release publishes: the RPM (inside it and
+with a detached signature, =FILE.asc=), =SHA256SUMS=, and the tag.
+=tools/sign_release.py= makes the signatures and checks each one in a
+keyring of its own that holds only =packaging/RPM-GPG-KEY-krunner-org-roam=;
+the release stops before publishing anything if one does not verify. gpg
+must have the key's passphrase cached when the release runs without a
+terminal (sign anything once first, e.g. =echo test | gpg --clearsign -u
+81870643CA221AF90C30554EBE6832CD35994948 > /dev/null=). For GitHub to show
+the tags as "Verified", the public key must be added to the GitHub account
+(Settings > SSH and GPG keys), and its e-mail address be one of the
+account's verified addresses.
+
+To set up another machine
+(copy key.asc directly, by scp or USB, not through a synced folder):
+#+begin_src sh
+gpg --export-secret-keys --armor 81870643CA221AF90C30554EBE6832CD35994948 > key.asc   # where it is
+gpg --import key.asc && shred -u key.asc                                            # on the new one
+gpg --edit-key 81870643CA221AF90C30554EBE6832CD35994948 trust                        # 5 = ultimate
+#+end_src
+
+* Workflow A: upload an SRPM
+** First release (or any release)
+1. Make sure the tree is clean and committed. =build-rpm.sh= packs
+   uncommitted changes too.
+   #+begin_src sh
+   git status --short        # should print nothing
+   #+end_src
+2. Build the SRPM, signed (always: the RPMs are always signed; gpg asks
+   for the passphrase, so run it in a terminal). COPR signs its own builds
+   with its own key too.
+   #+begin_src sh
+   packaging/build-rpm.sh --sign
+   ls build/rpm/SRPMS/       # krunner-org-roam-1.1-1.fc45.src.rpm
+   #+end_src
+3. Submit it:
+   #+begin_src sh
+   copr-cli build krunner-org-roam build/rpm/SRPMS/krunner-org-roam-*.src.rpm
+   #+end_src
+   - This waits and shows progress. Add =--nowait= to return at once.
+   - Add =-r fedora-45-x86_64= (repeatable) to build only some chroots.
+4. Check results:
+   #+begin_src sh
+   copr-cli list-builds nivaca/krunner-org-roam
+   copr-cli status <BUILD_ID>
+   copr-cli watch-build <BUILD_ID>
+   #+end_src
+   Build logs (=builder-live.log=) are linked from the build's web page.
+5. Test as a user would:
+   #+begin_src sh
+   sudo dnf copr enable nivaca/krunner-org-roam
+   sudo dnf install krunner-org-roam      # or: sudo dnf upgrade krunner-org-roam
+   #+end_src
+
+** Updating to a new version
+1. Bump the version, which is the spec's (there is no other), with a
+   changelog entry, in =packaging/krunner-org-roam.spec=:
+   #+begin_src sh
+   rpmdev-bumpspec -n 1.2 -c "Short description of the change" \
+       -u "Nicolas Vaughan <nicolasvaughan@proton.me>" packaging/krunner-org-roam.spec
+   #+end_src
+   - =-n VERSION= sets =Version:= and resets =Release:= to 1.
+   - For a packaging-only fix with the same upstream version, leave out
+     =-n=. That bumps =Release:= (1 → 2).
+2. Commit, then publish with =tools/release.py=. It runs the tests first
+   (=tools/test.py=, each test file in a process of its own, all at once;
+   =--no-tests= leaves them out). Besides the signed
+   tag (checked with =git tag -v=) and the release, it builds the signed
+   RPM (gpg asks for the passphrase) and the ZIP of the source (=git
+   archive=), signs them (=FILE.asc=, =SHA256SUMS=)
+   and checks each signature with only the published key, sends the SRPM
+   to COPR (=copr-cli build krunner-org-roam build/rpm/SRPMS/krunner-org-roam-X.Y-*.src.rpm=)
+   and waits for the build, and only then tags, pushes and attaches all
+   the files and the key to the release on GitHub. If the COPR build
+   fails, nothing is published.
+   At the end it copies the ZIP and the source tarball of the deposit into
+   =dist/=, beside the RPM's copy, in place of older ones, and deletes
+   =build/release/= (where =SHA256SUMS= is made) and =build/zenodo/=.
+   =--no-copr= leaves the COPR step out; to do it by hand:
+   #+begin_src sh
+   packaging/build-rpm.sh --sign
+   copr-cli build krunner-org-roam build/rpm/SRPMS/krunner-org-roam-1.2-*.src.rpm
+   #+end_src
+3. Users get it with =sudo dnf upgrade=. COPR regenerates the repo
+   metadata after each build. dnf can take a while to notice, because of
+   its metadata cache (=sudo dnf upgrade --refresh= forces a check).
+
+*Rule:* each upload needs a higher Version-Release (EVR) than the last.
+Otherwise dnf will not see it as an update.
+
+* Workflow B: build from git (optional)
+COPR clones github.com/nivaca/krunner-org-roam and makes the SRPM itself.
+=Source0= is a local tarball, so use the =make_srpm= method and a
+=.copr/Makefile= in the repo. (Untested sketch: do the first SCM build by
+hand before turning on the webhook.)
+
+#+begin_src makefile
+# .copr/Makefile — COPR runs: make -f .copr/Makefile srpm outdir=... spec=...
+srpm:
+	dnf -y install git rpm-build
+	git config --global --add safe.directory "$$PWD"
+	git rev-parse HEAD > COMMIT
+	v=$$(rpmspec -q --srpm --qf '%{version}' $(spec)); \
+	git archive --prefix=krunner-org-roam-$$v/ --add-file=COMMIT \
+	    -o $(outdir)/krunner-org-roam-$$v.tar.gz HEAD; \
+	rpmbuild -bs --define "_sourcedir $(outdir)" \
+	    --define "_srcrpmdir $(outdir)" $(spec)
+#+end_src
+(Recipe lines must start with a TAB. COMMIT is what build-rpm.sh adds
+too: the commit that "About" and =--version= show.)
+
+Register the package:
+#+begin_src sh
+copr-cli add-package-scm krunner-org-roam \
+  --name krunner-org-roam \
+  --clone-url https://github.com/nivaca/krunner-org-roam.git \
+  --commit main \
+  --spec packaging/krunner-org-roam.spec \
+  --method make_srpm \
+  --webhook-rebuild on
+#+end_src
+- Manual build from the latest commit:
+  =copr-cli build-package krunner-org-roam --name krunner-org-roam=
+- Automatic builds: open Project → Settings → Integrations, copy the
+  GitHub webhook URL, and add it in GitHub under Repo → Settings →
+  Webhooks (content type =application/json=, "Just the push event", or
+  pick "Branch or tag creation" to build only on tags).
+- Change settings later with =copr-cli edit-package-scm krunner-org-roam --name krunner-org-roam ...=
+- *Caution:* every push to =main= then makes a build. If =Release:= is
+  not bumped, it has the same EVR as the last one and users do not get
+  it. Either bump the spec with every pushed change, or point =--commit=
+  at a release branch, or trigger on tags only.
+
+* Maintenance
+** New Fedora release / EOL
+Add new chroots when Fedora branches, and drop EOL ones:
+#+begin_src sh
+copr-cli modify krunner-org-roam \
+  --chroot fedora-45-x86_64 --chroot fedora-46-x86_64 \
+  --chroot fedora-rawhide-x86_64
+#+end_src
+(=--chroot= in =modify= *replaces* the whole list, so name all of them.)
+Then rebuild the current SRPM so the new chroot has packages. Or, in the
+web UI's "Regenerate"/"Fork" options for a new chroot, copy builds over
+from a previous chroot.
+
+** Housekeeping
+#+begin_src sh
+copr-cli list-builds nivaca/krunner-org-roam
+copr-cli cancel <BUILD_ID>
+copr-cli delete-build <BUILD_ID>
+copr-cli get nivaca/krunner-org-roam          # project settings
+#+end_src
+- Renew the API token every 180 days ([[*3. API token]]).
+- Failed builds: read =builder-live.log= on the build page, then fix and
+  rebuild. To reproduce locally with the same setup:
+  #+begin_src sh
+  sudo dnf install mock && sudo usermod -aG mock $USER   # re-login
+  mock -r fedora-45-x86_64 build/rpm/SRPMS/krunner-org-roam-*.src.rpm
+  #+end_src
+
+* Quick reference: release checklist
+- [ ] =rpmdev-bumpspec -n X.Y -c "..." packaging/krunner-org-roam.spec=
+- [ ] Commit; =tools/release.py --notes-file F= (the files signed and
+      checked; the RPM built on COPR; a signed tag vX.Y; then the release
+      on GitHub, with the RPM)
+- [ ] =sudo dnf upgrade --refresh krunner-org-roam=, then =kquitapp6 krunner= and try =org= and a word

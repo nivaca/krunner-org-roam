@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=org-roam in KRunner
+Name[es]=org-roam en KRunner
+Comment=Settings of the org-roam runner, with a trial search
+Comment[es]=Ajustes del lanzador de org-roam, con una búsqueda de prueba
+Exec=@PYTHON@ @DATADIR@/settings_dialog.py
+Icon=emacs
+Categories=Settings;Utility;
+Keywords=org-roam;org;notes;krunner;emacs;

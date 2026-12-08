@@ -1,14 +1,20 @@
 # Changelog
 
-All notable changes to krunner-org-roam.
+All notable changes to krunner-org-roam. The releases, with their files,
+are on [GitHub](https://github.com/nivaca/krunner-org-roam/releases).
 
 ## 1.0 — Unreleased
 
 - First version: the headlines of org-roam notes in KRunner (KDE
-  Plasma 6). After the prefix `rn`, some words give the headlines and the
-  titles of the notes that have them, in the headline itself or above it,
-  without regard to case or accents; `#tag` keeps the notes and headlines
-  with that tag, inherited ones included.
+  Plasma 6). After the prefix `org`, some words give the headlines and
+  the titles of the notes that have them, in the headline itself or above
+  it, without regard to case, accents or apostrophes; `#tag` keeps the
+  notes and headlines with that tag, inherited ones included. Aliases
+  (`ROAM_ALIASES`) are searched too, and `ROAM_EXCLUDE` is honoured.
+- The notes opened from KRunner come first among equal results, and the
+  prefix alone shows the last ones opened.
+- The last result offers a new note with what was typed, made by
+  org-roam's capture in Emacs.
 - The notes are the files listed in org-roam's database, inside the notes
   folder; without a database, every `.org` file of the folder. The
   headlines are read from the files, and a file is read again only when
@@ -17,10 +23,14 @@ All notable changes to krunner-org-roam.
   `emacsclient`, or in a new Emacs); another editor can be set, with
   `{file}` and `{line}`. The actions copy an Org link to the headline (by
   ID when it has one) and open the settings.
-- A settings window (`rn ?`, the application menu, or
-  `python3 settings_dialog.py`) for the prefix, the notes folder, the
-  database, the number of results and the editor, kept in
-  `~/.config/krunner-org-roam/settings.ini`; it takes Plasma's colours
-  and font.
+- A settings app ("org-roam in KRunner" in the application menu, `org ?`,
+  or `python3 settings_dialog.py`) for the prefix, the notes folder, the
+  database, the number of results, the editor and the new note, kept in
+  `~/.config/krunner-org-roam/settings.ini`. It shows how many notes and
+  headlines they find, has a trial search that opens the results, and
+  can forget the history; it takes Plasma's colours and font.
 - `install.py` and `uninstall.py`, and tests that run in parallel
   (`tools/test.py`).
+- A signed RPM, built on Copr (nivaca/krunner-org-roam) before the
+  release on GitHub, with a ZIP of the source, the signatures, and the
+  public key; the source is deposited on Zenodo.

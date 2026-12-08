@@ -13,6 +13,9 @@ sus encabezados, con su nivel, sus etiquetas, su ID y su línea.
     ockham supp     todas las palabras, en el encabezado o en su ruta
     rosa #latin     solo los que tengan la etiqueta latin
 
+Los alias de org-roam (ROAM_ALIASES) se buscan como el propio texto, y lo
+que lleva ROAM_EXCLUDE no aparece, como en org-roam.
+
 Cada archivo se vuelve a leer solo si cambió (su fecha y su tamaño).
 """
 
@@ -20,6 +23,7 @@ from __future__ import annotations
 
 import os
 import re
+import shlex
 import sqlite3
 import time
 import unicodedata
@@ -45,9 +49,16 @@ class Heading:
     path: list[str] = field(default_factory=list)   # (its parents)
     tags: list[str] = field(default_factory=list)   # (inherited too)
     id: str = ''
+    aliases: list[str] = field(default_factory=list)
     # (lo que se compara: texto plegado, sin tildes ni mayúsculas)
     folded: str = ''
     context: str = ''
+    folded_aliases: list[str] = field(default_factory=list)
+
+    def key(self) -> str:
+        """What names it in the history: its file and its text (not its
+        line, which moves as the file is edited)."""
+        return f'{self.file}::{self.text}' if self.level else self.file
 
     def link(self) -> str:
         """An Org link to it: by ID if it has one, else by file (and
@@ -59,10 +70,22 @@ class Heading:
         return f'[[file:{self.file}::*{self.text}][{self.text}]]'
 
 
+#  Los apóstrofos se quitan al comparar: Ockham's -> ockhams
+_APOSTROPHES = str.maketrans('', '', "'’`´")
+
+
 def fold(text: str) -> str:
-    """TEXT for comparing: no case, no accents (Galerías -> galerias)."""
+    """TEXT for comparing: no case, no accents, no apostrophes (Galerías
+    -> galerias, Ockham's -> ockhams)."""
     decomposed = unicodedata.normalize('NFKD', text.casefold())
-    return ''.join(c for c in decomposed if not unicodedata.combining(c))
+    return ''.join(c for c in decomposed
+                   if not unicodedata.combining(c)).translate(_APOSTROPHES)
+
+
+def plain(folded: str) -> str:
+    """A folded text with only its words: 'ockhams razor: a' ->
+    'ockhams razor a'."""
+    return ' '.join(re.findall(r'\w+', folded))
 
 
 # ---------------------------------------------------------------------
@@ -103,21 +126,37 @@ def clean_headline(raw: str) -> tuple[str, list[str]]:
     return ' '.join(raw.split()), tags
 
 
-def _drawer_id(lines: list[str], start: int) -> str:
-    """The :ID: of the property drawer that begins at START (after an
-    optional planning line), or ''."""
+def _drawer(lines: list[str], start: int) -> dict[str, str]:
+    """The properties (names in capitals) of the drawer that begins at
+    START, after an optional planning line; {} if there is none."""
     i = start
     if i < len(lines) and _PLANNING.match(lines[i]):
         i += 1
     if i >= len(lines) or lines[i].strip().upper() != ':PROPERTIES:':
-        return ''
+        return {}
+    found = {}
     for line in lines[i + 1:]:
         if line.strip().upper() == ':END:' or _HEADLINE.match(line):
             break
         m = _PROPERTY.match(line)
-        if m and m.group(1).upper() == 'ID':
-            return m.group(2)
-    return ''
+        if m:
+            found.setdefault(m.group(1).upper(), m.group(2))
+    return found
+
+
+def alias_list(text: str) -> list[str]:
+    """ROAM_ALIASES as org-roam reads it: words, or several in quotes
+    ('"Big Name" other' -> ['Big Name', 'other'])."""
+    try:
+        return shlex.split(text)
+    except ValueError:                  # (una comilla sin cerrar)
+        return text.split()
+
+
+def _excluded(props: dict[str, str]) -> bool:
+    # ROAM_EXCLUDE con cualquier valor que no sea nil, como en org-roam
+    value = props.get('ROAM_EXCLUDE')
+    return value is not None and value.strip().lower() not in ('', 'nil')
 
 
 def parse(file: str, text: str) -> list[Heading]:
@@ -125,7 +164,7 @@ def parse(file: str, text: str) -> list[Heading]:
     lines = text.splitlines()
     title = ''
     file_tags: list[str] = []
-    file_id = ''
+    file_props: dict[str, str] = {}
     # El preámbulo: lo que hay antes del primer encabezado
     for i, line in enumerate(lines):
         if _HEADLINE.match(line):
@@ -137,11 +176,15 @@ def parse(file: str, text: str) -> list[Heading]:
                 title = m.group(2)
             elif key == 'filetags':
                 file_tags += tag_list(m.group(2))
-        elif not file_id and line.strip().upper() == ':PROPERTIES:':
-            file_id = _drawer_id(lines, i)
+        elif not file_props and line.strip().upper() == ':PROPERTIES:':
+            file_props = _drawer(lines, i)
     if not title:
         title = os.path.splitext(os.path.basename(file))[0]
-    out = [Heading(file, 0, title, 1, title, [], list(file_tags), file_id)]
+    out = []
+    if not _excluded(file_props):
+        out.append(Heading(file, 0, title, 1, title, [], list(file_tags),
+                           file_props.get('ID', ''),
+                           alias_list(file_props.get('ROAM_ALIASES', ''))))
     # (los padres del encabezado actual: (nivel, texto, etiquetas))
     parents: list[tuple[int, str, list[str]]] = []
     for i, line in enumerate(lines):
@@ -156,13 +199,18 @@ def parse(file: str, text: str) -> list[Heading]:
             parents.pop()
         inherited = file_tags + [t for p in parents for t in p[2]]
         all_tags = list(dict.fromkeys(inherited + tags))
-        out.append(Heading(file, level, heading, i + 1, title,
-                           [p[1] for p in parents], all_tags,
-                           _drawer_id(lines, i + 1)))
+        props = _drawer(lines, i + 1)
+        # (un encabezado excluido sigue siendo padre de los de abajo)
+        if not _excluded(props):
+            out.append(Heading(file, level, heading, i + 1, title,
+                               [p[1] for p in parents], all_tags,
+                               props.get('ID', ''),
+                               alias_list(props.get('ROAM_ALIASES', ''))))
         parents.append((level, heading, tags))
     for h in out:
         h.folded = fold(h.text)
         h.context = fold(' '.join([h.title] + h.path if h.level else []))
+        h.folded_aliases = [fold(a) for a in h.aliases]
     return out
 
 
@@ -264,10 +312,27 @@ class Index:
     def headings(self) -> list[Heading]:
         return [h for _, hs in self._files.values() for h in hs]
 
-    def search(self, query: str, most: int = 12) -> list[Heading]:
-        """The headings that have every word of QUERY (in themselves, or
-        in the title and headlines above them) and every #tag, the best
-        first."""
+    def counts(self) -> tuple[int, int]:
+        """(the notes, their headlines), as read last."""
+        hs = self.headings()
+        notes_ = sum(1 for h in hs if h.level == 0)
+        return len(self._files), len(hs) - notes_
+
+    def find(self, key: str) -> Heading | None:
+        """The heading whose Heading.key() is KEY, if it is still there."""
+        file = key.split('::', 1)[0]
+        for h in self._files.get(file, (None, []))[1]:
+            if h.key() == key:
+                return h
+        return None
+
+    def search(self, query: str, most: int = 12,
+               uses: dict[str, int] | None = None) -> list[Heading]:
+        """The headings that have every word of QUERY (in themselves, in
+        their aliases, or in the title and headlines above them) and every
+        #tag, the best first; among equals, those opened more often (USES:
+        key -> times)."""
+        uses = uses or {}
         self.refresh()
         words, tags = parse_query(query)
         if not words and not tags:
@@ -280,9 +345,9 @@ class Index:
             s = score(h, words, whole)
             if s is not None:
                 scored.append((s, h))
-        # Mejor puntaje, luego el texto más corto, luego el título
-        scored.sort(key=lambda p: (-p[0], len(p[1].text), p[1].title,
-                                   p[1].line))
+        # Mejor puntaje, luego lo más usado, el texto más corto, el título
+        scored.sort(key=lambda p: (-p[0], -uses.get(p[1].key(), 0),
+                                   len(p[1].text), p[1].title, p[1].line))
         return [h for _, h in scored[:most]]
 
 
@@ -303,25 +368,38 @@ def _starts_word(word: str, text: str) -> bool:
     return re.search(r'(?:^|\W)' + re.escape(word), text) is not None
 
 
-def score(h: Heading, words: list[str], whole: str) -> int | None:
-    """How well H answers the WORDS (WHOLE: them, joined), or None if it
-    lacks one of them."""
+def _score_text(text: str, context: str, words: list[str],
+                whole: str) -> int | None:
     total = 0
     for w in words:
-        if w in h.folded:
-            total += 3 if _starts_word(w, h.folded) else 2
-        elif w in h.context:
+        if w in text:
+            total += 3 if _starts_word(w, text) else 2
+        elif w in context:
             total += 1                  # (solo en la ruta)
         else:
             return None
-    if whole and h.folded == whole:
+    # (sin la puntuación: «ockhams razor» es «Ockham's Razor»)
+    if whole and plain(text) == plain(whole):
         total += 10
-    elif whole and h.folded.startswith(whole):
+    elif whole and plain(text).startswith(plain(whole)):
         total += 5
     return total
 
 
+def score(h: Heading, words: list[str], whole: str) -> int | None:
+    """How well H answers the WORDS (WHOLE: them, joined), or None if it
+    lacks one of them: by its text or, if better, by one of its
+    aliases."""
+    found = [s for s in (_score_text(t, h.context, words, whole)
+                         for t in [h.folded] + h.folded_aliases)
+             if s is not None]
+    return max(found) if found else None
+
+
 def exact(h: Heading, query: str) -> bool:
-    """Whether H is just what QUERY names (its text, without the tags)."""
+    """Whether H (or one of its aliases) is just what QUERY names, without
+    the tags and the punctuation."""
     words, _ = parse_query(query)
-    return bool(words) and h.folded == ' '.join(words)
+    wanted = plain(' '.join(words))
+    return bool(wanted) and any(plain(t) == wanted
+                                for t in [h.folded] + h.folded_aliases)

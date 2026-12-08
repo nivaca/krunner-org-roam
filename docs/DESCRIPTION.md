@@ -2,7 +2,7 @@ How krunner-org-roam was made
 =============================
 
 krunner-org-roam puts the headlines of org-roam notes in KRunner, the
-launcher of KDE Plasma 6: one types `rn` and a few words, and the
+launcher of KDE Plasma 6: one types `org` and a few words, and the
 headlines and titles of the notes that have them appear; Enter opens the
 note in Emacs, at that headline.  Nicolas Vaughan made it in December
 2026.  It came after three other runners of mine for KRunner (krunner-abbr,
@@ -10,7 +10,7 @@ krunner-py-wk and krunner-py-words), and it follows their design.  I keep
 some 750 notes in `~/roamnotes`, and org-roam's own search in Emacs finds
 them by title only; a headline deep inside a note was found only by a
 full-text search, with all its noise.  Here I explain how it was made, in
-two stages.
+four stages.
 
 krunner-org-roam is free software, under the GNU General Public License,
 version 3 or later.  It is written in Python, which is under the Python
@@ -21,7 +21,8 @@ Emacs package of Jethro Kuan (GPL 3 or later), and it asks Emacs and Org
 mode (GPL 3 or later) to open the notes, but it takes no code from them:
 it only reads the table of files of that database, and sends Emacs a few
 lines of Lisp that call Org's own functions.  The installer and the test
-runner come from my earlier runners.
+runner, like the packaging and the release tools, come from my earlier
+runners.
 
 Nicolas Vaughan is Associate Professor of Literature at the School of Arts
 and Humanities of the Universidad de los Andes, Bogotá, Colombia.
@@ -62,7 +63,7 @@ nothing watches the folder.
 The search compares the words without case or accents, since many of my
 notes are in Spanish ("galerias" finds "Galerías").  Every word must be in
 the headline, or in the headlines above it, or in the title of its note,
-so that `rn ockham supp` finds "Supposition" in a note on Ockham.  A word
+so that `ockham supp` finds "Supposition" in a note on Ockham.  A word
 in the headline counts more than one above it, and more if it begins a
 word; a headline that is exactly the query, or begins with it, goes
 first.  A `#tag` in the query keeps only the headlines that have the tag.
@@ -78,7 +79,7 @@ The other action copies an Org link to the headline: by ID when it has
 one, else to the file and the headline's text.
 
 The rest follows my earlier runners: the D-Bus interface of KRunner, the
-match that opens the settings (`rn ?`), the three files that
+match that opens the settings (`?` after the prefix), the three files that
 `install.py` writes, and a settings window in Tkinter, for the prefix,
 the folder, the database, the number of results and the editor.
 
@@ -92,23 +93,79 @@ So the window reads Plasma's colours and font from `kdeglobals` (those of
 the window, the fields, the buttons and the selection) and gives them to
 Tkinter's `clam` theme.  Without that file it keeps Tkinter's own.
 
+3. A settings app, and a few more things
+----------------------------------------
+
+The first prefix was `rn`, short but hard to remember; it became `org`.
+Then the settings window grew into a small app.  Its settings did not say
+whether they were right: a folder could be mistyped, or the database be
+somewhere else, and one learned it only in KRunner, by finding nothing.
+Now the app says, as one types, how many notes and headlines the folder
+and the database find, and whether they come from the database or from
+the folder; and it has a search box that answers as KRunner will, with
+the settings not yet saved, and opens the chosen result.  To share that
+code, the opening of a note left the runner for a module of its own,
+`opener.py`, which knows nothing of D-Bus.
+
+Four smaller things came with it.  org-roam searches the aliases of a
+note (`ROAM_ALIASES`) and leaves out what has `ROAM_EXCLUDE`, and the
+runner does the same; an excluded headline is still the parent of those
+below it.  Apostrophes are ignored, because "Ockham's Razor" was not an
+exact match for `ockham razor` or `ockhams razor`, and an exact match is
+now compared without punctuation.  The notes opened from KRunner are
+counted, in a small file under `~/.local/state`: among equal results the
+most used come first, and the prefix alone shows the last ones opened.
+And when no note has the name typed, the last result offers to make one,
+by org-roam's own capture, so that my templates are used.  Emacs may ask
+which template, and emacsclient would wait for the answer, so the capture
+runs from a timer, after emacsclient has returned.
+
+Trying it over D-Bus showed a trap of my own making: a runner started by
+hand while another held the name waited in D-Bus's queue, silent, and
+the queries went to the old one.  Now it asks for the name without a
+queue, and stops with a message if the name is taken.
+
+4. Packaging and releases
+-------------------------
+
+The release follows that of krunner-py-words.  `packaging/build-rpm.sh`
+builds the RPM from the checkout, and signs it with my key;
+`tools/release.py` runs the tests, makes the signed RPM and a ZIP of the
+source, signs every file (`FILE.asc`, `SHA256SUMS` and its signature) and
+checks each signature with only the published key, sends the source RPM
+to Copr and waits for it, and only then tags, pushes and publishes on
+GitHub; the source goes to Zenodo.  If the Copr build fails, nothing is
+published.  The spec's `%check` runs the tests in parallel, with the same
+runner as at home, and then makes a note in an empty home folder and asks
+the installed runner for it.  Unlike krunner-py-words, the package needs
+no other program of mine: Emacs is only recommended, since another editor
+can be set.
+
 Testing
 -------
 
-The program has 46 tests in `tests/`.  They check the parsing of a note
+The program has 91 tests in `tests/`.  They check the parsing of a note
 (title, tags, IDs after a planning line, TODO words, links, inherited
-tags, a note that begins at the second level), the reading of an org-roam
-database made for the test (and the fall back to the folder when it is
-broken), the order of the results, the search without accents and with
-tags, that a changed file is read again and an unchanged one is not, the
-settings file, the matches and actions of the runner without a D-Bus
-session, the commands that open a note (emacsclient, a new Emacs,
-another editor), and the files of the installer.  They use notes made for
-them, never mine.  `tools/test.py` runs them all at the same time, each
-file in a process of its own, in under a second.
+tags, aliases, excluded headlines, a note that begins at the second
+level), the reading of an org-roam database made for the test (and the
+fall back to the folder when it is broken), the order of the results, the
+search without accents or apostrophes and with tags, that a changed file
+is read again and an unchanged one is not, the history and the order it
+gives, the settings file, the matches and actions of the runner without a
+D-Bus session (the recent notes, the new note), the commands that open a
+note or make one (emacsclient, a new Emacs, another editor), the files of
+the installer, that the runner's version is the spec's, and the release
+tools (the signatures, checked with a throwaway key, what stays in
+`dist/`, and the deposit for Zenodo).  They use notes made for them,
+never mine.  `tools/test.py` runs them all at the same time, each file in
+a process of its own, in about six seconds, and the RPM runs those of the
+program when it is built.
 
 Other things were checked by hand: the runner was started on the session
 bus and asked by D-Bus, as KRunner asks, over my 747 notes; the Lisp form
 it sends was read back by the running Emacs, with a file name that has
-quotes in it; and the settings window was drawn on a virtual screen to
-see its colours.  The program has 10 Python files, around 1,750 lines.
+quotes in it; the settings app was drawn on a virtual screen, with a
+trial search, to see its colours and its results; and the RPM was built
+once, unsigned, to see its `%check` pass.  The program has 34 files,
+around 6,200 lines; 4,450 of them are Python, 1,570 in the program itself
+and the rest in the tests and the release tools.

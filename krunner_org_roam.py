@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Nicolas Vaughan <nicolasvaughan@proton.me>
 # This file is part of krunner-org-roam. See the LICENCE.txt file for details.
-"""Las notas de org-roam en KRunner: se escribe «rn rosa» y aparecen los
+"""Las notas de org-roam en KRunner: se escribe «org rosa» y aparecen los
 encabezados (y los títulos) de las notas que dicen «rosa».
 
 Es un runner de D-Bus (la interfaz org.kde.krunner1): KRunner llama a
@@ -13,26 +13,28 @@ que hace falta, y queda corriendo, con el índice de las notas en memoria.
     python3 krunner_org_roam.py
 
 Enter abre la nota en Emacs, en ese encabezado; las acciones copian un
-enlace de Org a él y abren los ajustes (settings_dialog.py).  «rn ?» (o
-«rn settings») da un solo resultado, que abre los ajustes.  Necesita
-python3-dbus y python3-gobject.
+enlace de Org a él y abren los ajustes (settings_dialog.py).  «org ?» (o
+«org settings») da un solo resultado, que abre los ajustes.  El prefijo
+solo («org») muestra las últimas notas abiertas, y al final de los
+resultados se ofrece crear una nota nueva con lo escrito (la captura de
+org-roam).  Necesita python3-dbus y python3-gobject.
 """
 
 import argparse
 import glob
 import os
-import shlex
 import shutil
 import subprocess
 import sys
-import threading
 
 import dbus
 import dbus.service
 from dbus.mainloop.glib import DBusGMainLoop
 from gi.repository import GLib
 
+import history
 import notes
+import opener
 import runner_settings
 
 if sys.version_info < (3, 14):
@@ -42,13 +44,13 @@ VERSION = '1.0'
 SERVICE = 'io.github.nivaca.OrgRoamKRunner'
 PATH = '/runner'
 IFACE = 'org.kde.krunner1'
-#  What starts a query, as usual (the settings can change it): rn rosa
+#  What starts a query, as usual (the settings can change it): org rosa
 PREFIX = runner_settings.PREFIX
 CATEGORY = 'org-roam'
 #  Los tipos de resultado de KRunner (KRunner::QueryMatch::CategoryRelevance)
 EXACT = 100
 POSSIBLE = 30
-#  Lo que pide los ajustes, después del prefijo: rn ?
+#  Lo que pide los ajustes, después del prefijo: org ?
 ASK_SETTINGS = ('?', 'settings')
 #  Between the parts of a path: Title › Parent › Heading
 ARROW = ' › '
@@ -67,11 +69,13 @@ def icon() -> str:
 
 
 def strip_prefix(query: str, prefix: str = PREFIX) -> str | None:
-    """The query without PREFIX and a space, or None if it is not for
-    us."""
+    """The query without PREFIX and a space ('' for the prefix alone), or
+    None if it is not for us."""
     start = prefix.lower() + ' '
     if query.lower().startswith(start):
         return query[len(start):]
+    if query.strip().lower() == prefix.lower():
+        return ''
     return None
 
 
@@ -91,71 +95,7 @@ def subtext(h: notes.Heading) -> str:
 
 
 # ---------------------------------------------------------------------
-# Abrir y copiar
-
-def _elisp(text: str) -> str:
-    """TEXT as an Emacs Lisp string."""
-    return '"' + text.replace('\\', '\\\\').replace('"', '\\"') + '"'
-
-
-def emacs_eval(file: str, line: int) -> str:
-    """What emacsclient evaluates: the file, at LINE, with the headline
-    unfolded, in a frame brought to the front."""
-    return f"""(progn
-  (find-file {_elisp(file)})
-  (goto-char (point-min))
-  (forward-line {line - 1})
-  (when (derived-mode-p 'org-mode)
-    (ignore-errors
-      (if (fboundp 'org-fold-show-context) (org-fold-show-context 'link-search)
-        (org-reveal))
-      (when (org-at-heading-p)
-        (if (fboundp 'org-fold-show-entry) (org-fold-show-entry)
-          (org-show-entry)))))
-  (ignore-errors (recenter 0))
-  (ignore-errors (select-frame-set-input-focus (selected-frame)))
-  t)"""
-
-
-def editor_command(editor: str, file: str, line: int) -> list[str]:
-    """The command of EDITOR (a command line with {file} and {line};
-    without {file}, the file goes at the end)."""
-    args = shlex.split(editor)
-    if not any('{file}' in a for a in args):
-        args.append('{file}')
-    return [a.replace('{file}', file).replace('{line}', str(line))
-            for a in args]
-
-
-def open_note(file: str, line: int, editor: str = '') -> None:
-    """Opens FILE at LINE: with EDITOR if there is one; else in the Emacs
-    that runs (emacsclient, reusing its frame or making one), or else in
-    a new Emacs.  On a thread: KRunner is not kept waiting."""
-    def run():
-        if editor:
-            try:
-                subprocess.Popen(editor_command(editor, file, line),
-                                 start_new_session=True)
-            except (OSError, ValueError) as e:
-                print(f'krunner-org-roam: {editor!r}: {e}', file=sys.stderr)
-            return
-        # (emacsclient falla si no hay un servidor de Emacs corriendo)
-        try:
-            done = subprocess.run(
-                ['emacsclient', '-n', '-r', '--eval', emacs_eval(file, line)],
-                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                timeout=15)
-            if done.returncode == 0:
-                return
-        except (OSError, subprocess.TimeoutExpired):
-            pass
-        try:
-            subprocess.Popen(['emacs', f'+{line}', file],
-                             start_new_session=True)
-        except OSError as e:
-            print(f'krunner-org-roam: emacs: {e}', file=sys.stderr)
-    threading.Thread(target=run, daemon=True).start()
-
+# Copiar
 
 def copy_text(text: str) -> None:
     """Puts TEXT in the clipboard: through Klipper, or else wl-copy or
@@ -171,6 +111,12 @@ def copy_text(text: str) -> None:
         if shutil.which(command[0]):
             subprocess.run(command, input=text.encode(), check=False)
             return
+
+
+def new_title(text: str) -> str:
+    """The title of a new note from a query: its words, without the
+    #tags."""
+    return ' '.join(w for w in text.split() if not w.startswith('#'))
 
 
 def properties(**values) -> dbus.Dictionary:
@@ -189,6 +135,7 @@ class Runner(dbus.service.Object):
         self.mine = runner_settings.load()
         self.index = self._index()
         self.found: dict[str, notes.Heading] = {}   # (de la última respuesta)
+        self.title = ''                 # (el de «New note», si lo hay)
 
     def _index(self) -> notes.Index:
         return notes.Index(self.mine.folder, self.mine.database)
@@ -215,16 +162,20 @@ class Runner(dbus.service.Object):
     def Match(self, query):
         mine = self.settings()
         text = strip_prefix(str(query), mine.prefix)
-        if text is None or not text.strip():
+        if text is None:
             return []
         self.found = {}
+        self.title = ''
+        if not text.strip():
+            return self.recent(mine.results)
         if asks_settings(text):
             return [('settings', 'org-roam settings', 'configure', EXACT, 1.0,
                      properties(subtext='The prefix, the notes and the '
                                 'editor', actions=dbus.Array([],
                                                              signature='s')))]
         try:
-            found = self.index.search(text, mine.results)
+            found = self.index.search(text, mine.results,
+                                      history.uses(history.load()))
         except Exception as e:          # (si no, KRunner no muestra nada)
             print(f'krunner-org-roam: {text!r}: {e!r}', file=sys.stderr)
             return []
@@ -234,7 +185,30 @@ class Runner(dbus.service.Object):
                      'configure', POSSIBLE, 0.5,
                      properties(subtext='Open the settings',
                                 actions=dbus.Array([], signature='s')))]
-        return self.answer(found, text)
+        out = self.answer(found, text)
+        title = new_title(text)
+        if mine.new_note and title and \
+                not any(notes.exact(h, text) for h in found):
+            # La última: una nota nueva con lo escrito
+            self.title = title
+            out.append(('new', f'New note: {title}', 'document-new',
+                        POSSIBLE, 0.0,
+                        properties(subtext='org-roam capture, in Emacs',
+                                   actions=dbus.Array([], signature='s'))))
+        return out
+
+    def recent(self, most: int) -> list:
+        """The notes opened last (for the prefix alone), those still
+        there."""
+        self.index.refresh()
+        found = []
+        for key in history.recent(history.load()):
+            h = self.index.find(key)
+            if h is not None:
+                found.append(h)
+            if len(found) >= most:
+                break
+        return self.answer(found, '')
 
     def answer(self, found: list[notes.Heading], query: str) -> list:
         """The matches as KRunner wants them; they are kept for Run."""
@@ -252,13 +226,18 @@ class Runner(dbus.service.Object):
         if str(key) == 'settings' or action == 'settings':
             self.open_settings()
             return
+        if str(key) == 'new':
+            if self.title:
+                opener.new_note(self.title)
+            return
         h = self.found.get(str(key))
         if h is None:
             return
         if action == 'copy':
             copy_text(h.link())
         else:
-            open_note(h.file, h.line, self.mine.editor)
+            history.record(h.key())
+            opener.open_note(h.file, h.line, self.mine.editor)
 
     def open_settings(self):
         subprocess.Popen([sys.executable,
@@ -276,7 +255,13 @@ def main(argv=None):
     bus = dbus.SessionBus()
     runner = Runner(bus)
     runner.index.refresh()              # (leído antes de tomar el nombre)
-    name = dbus.service.BusName(SERVICE, bus)  # noqa: F841 (kept)
+    try:
+        # (sin cola: si ya hay uno, este no espera en silencio)
+        name = dbus.service.BusName(SERVICE, bus,  # noqa: F841 (kept)
+                                    do_not_queue=True)
+    except dbus.exceptions.NameExistsException:
+        sys.exit('krunner-org-roam: the runner is already running (stop it '
+                 "with: python3 -c 'import install; install.stop_runner()')")
     GLib.MainLoop().run()
 
 

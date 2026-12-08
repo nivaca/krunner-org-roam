@@ -40,7 +40,7 @@ class TestSettings(unittest.TestCase):
 
     def test_round_trip(self):
         s = RunnerSettings('roam', '~/notes', '', 30,
-                           'kate -l {line} {file}')
+                           'kate -l {line} {file}', False)
         runner_settings.save(s)
         self.assertEqual(runner_settings.load(), s)
 
@@ -48,9 +48,15 @@ class TestSettings(unittest.TestCase):
         self.write('[runner]\nprefix = two words\nresults = many\n'
                    'folder =\n')
         s = runner_settings.load()
-        self.assertEqual(s.prefix, 'rn')
+        self.assertEqual(s.prefix, 'org')
         self.assertEqual(s.results, 12)
         self.assertEqual(s.folder, '~/roamnotes')
+
+    def test_new_note_flag(self):
+        self.write('[runner]\nnew_note = off\n')
+        self.assertFalse(runner_settings.load().new_note)
+        self.write('[runner]\nnew_note = maybe\n')
+        self.assertTrue(runner_settings.load().new_note)
 
     def test_limits(self):
         self.write('[runner]\nresults = 500\n')

@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=io.github.nivaca.OrgRoamKRunner
+Exec=@PYTHON@ @DATADIR@/krunner_org_roam.py

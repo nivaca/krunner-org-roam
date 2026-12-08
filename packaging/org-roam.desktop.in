@@ -1,0 +1,16 @@
+[Desktop Entry]
+Name=org-roam
+Comment=The headlines of your org-roam notes: org WORDS, or org WORDS #tag
+Icon=emacs
+Type=Service
+X-KDE-PluginInfo-Author=Nicolas Vaughan
+X-KDE-PluginInfo-Email=nicolasvaughan@proton.me
+X-KDE-PluginInfo-Name=org-roam
+X-KDE-PluginInfo-Version=@VERSION@
+X-KDE-PluginInfo-License=GPL-3.0-or-later
+X-KDE-PluginInfo-EnabledByDefault=true
+X-Plasma-API=DBus
+X-Plasma-API-Minimum-Version=2.0
+X-Plasma-DBusRunner-Service=io.github.nivaca.OrgRoamKRunner
+X-Plasma-DBusRunner-Path=/runner
+X-Plasma-Runner-Min-Letter-Count=3
