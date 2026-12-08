@@ -52,6 +52,15 @@ class TestSettings(unittest.TestCase):
         self.assertEqual(s.results, 12)
         self.assertEqual(s.folder, '~/roamnotes')
 
+    def test_new_keyword(self):
+        self.assertEqual(runner_settings.load().new_keyword, '!new')
+        runner_settings.save(RunnerSettings(new_keyword='+new'))
+        self.assertEqual(runner_settings.load().new_keyword, '+new')
+        # (una palabra; si no, la habitual)
+        for bad in ('two words', '', '   '):
+            self.write(f'[runner]\nnew_keyword = {bad}\n')
+            self.assertEqual(runner_settings.load().new_keyword, '!new')
+
     def test_new_note_flag(self):
         self.write('[runner]\nnew_note = off\n')
         self.assertFalse(runner_settings.load().new_note)

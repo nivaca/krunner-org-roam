@@ -3,6 +3,15 @@
 All notable changes to krunner-org-roam. The releases, with their files,
 are on [GitHub](https://github.com/nivaca/krunner-org-roam/releases).
 
+## Unreleased
+
+- `org !new` makes a new note without searching: its only match opens
+  org-roam's capture in Emacs, which asks for the title; `org !new
+  TITLE` starts it with that title. The keyword (`!new` as usual) is a
+  setting, beside the prefix in the settings app (`new_keyword` in
+  `settings.ini`), and works even when the new note at the end of the
+  results is turned off.
+
 ## 1.0.1 — 2026-12-08
 
 - The release script (`tools/release.py`) makes the tag with

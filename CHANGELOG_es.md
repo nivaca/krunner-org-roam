@@ -4,6 +4,15 @@ Los cambios notables de krunner-org-roam. Las versiones publicadas, con
 sus archivos, están en
 [GitHub](https://github.com/nivaca/krunner-org-roam/releases).
 
+## Sin publicar
+
+- `org !new` crea una nota nueva sin buscar: su único resultado abre la
+  captura de org-roam en Emacs, que pide el título; `org !new TÍTULO` la
+  empieza con ese título. La palabra (`!new` de ordinario) es un ajuste,
+  junto al prefijo en la aplicación de ajustes (`new_keyword` en
+  `settings.ini`), y funciona aunque esté apagada la nota nueva al final
+  de los resultados.
+
 ## 1.0.1 — 2026-12-08
 
 - El guion de publicación (`tools/release.py`) pone la etiqueta con

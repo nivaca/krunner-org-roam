@@ -11,6 +11,8 @@ have them appear, with the titles of the notes.
     org ockham supp          every word, in the headline or above it
     org rosa #latin          only the notes (or headlines) tagged latin
     org                      the notes opened last
+    org !new                 a new note (Emacs asks for its title)
+    org !new Big idea        a new note titled "Big idea"
 
 The search ignores case, accents and apostrophes (`galerias` finds
 "Galerías", `ockhams razor` finds "Ockham's Razor"), and each word may be
@@ -38,6 +40,15 @@ has that name: it makes a note with that title by org-roam's capture, in
 Emacs, with your capture templates (the `#tags` of the query are left out
 of the title).  It can be turned off in the settings.
 
+To make a note without searching, type `org !new`: the only match is
+"New org-roam note", which opens org-roam's capture in Emacs, after
+asking for the title in the minibuffer.  With a title after the keyword,
+`org !new Ockham on supposition`, the match is "New note: Ockham on
+supposition", and the capture starts with that title (here `#` is part
+of the title, not a tag).  It works whether or not the last match of a
+search offers a new note; the keyword, `!new` as usual, can be changed
+in the settings.
+
 Which notes
 -----------
 
@@ -64,13 +75,15 @@ settings of the runner, a trial search and the history.  So do `org ?`
 
 - the prefix that starts a search (`org` as usual): a word, without
   spaces;
+- the keyword of a new note, after the prefix (`!new` as usual): a
+  word, without spaces;
 - the notes folder (`~/roamnotes` as usual);
 - org-roam's database (`~/.emacs.d/org-roam.db` as usual); empty, every
   `.org` file of the folder;
 - how many results to show, at most (12 as usual);
 - the command that opens a note: empty for Emacs, or another one with
   `{file}` and `{line}`, such as `kate -l {line} {file}`;
-- whether to offer a new note.
+- whether to offer a new note at the end of the results of a search.
 
 Below them, the app says how many notes and headlines those settings find
 (and whether from the database or from the folder), and has a search box

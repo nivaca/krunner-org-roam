@@ -38,7 +38,7 @@ Cada palabra debe estar en el encabezado o en un alias (3 puntos si empieza una 
 
 ### Abrir y crear en Emacs
 
-En lugar de `emacsclient +LÍNEA`, que dejaría el encabezado plegado, el runner manda una forma de Lisp que visita el archivo, va a la línea, despliega el encabezado y trae el marco al frente. Si no hay un Emacs corriendo, se abre uno nuevo. La nota nueva llama a `org-roam-capture-` desde un temporizador, porque Emacs puede preguntar por la plantilla y emacsclient esperaría la respuesta.
+En lugar de `emacsclient +LÍNEA`, que dejaría el encabezado plegado, el runner manda una forma de Lisp que visita el archivo, va a la línea, despliega el encabezado y trae el marco al frente. Si no hay un Emacs corriendo, se abre uno nuevo. La nota nueva llama a `org-roam-capture-` desde un temporizador, porque Emacs puede preguntar por la plantilla y emacsclient esperaría la respuesta. Se pide también sin buscar, con `org !new` (la palabra es un ajuste) y, si se quiere, el título; sin él, Emacs lo pregunta en el minibúfer, en el mismo temporizador, antes de empezar la captura.
 
 ### La aplicación de ajustes
 
@@ -46,7 +46,7 @@ Rehace el índice un cuarto de segundo después de que se deja de escribir, con 
 
 ## Validación
 
-Hay 91 pruebas en `tests/`, con unittest. Revisan el análisis de una nota (título, etiquetas, ID tras una línea de planificación, palabras de tarea, enlaces, etiquetas heredadas, alias, exclusiones, una nota que empieza en el segundo nivel), la lectura de una base de org-roam hecha para la prueba y el paso a la carpeta cuando la base está dañada, el orden de los resultados, la búsqueda sin tildes ni apóstrofos y con etiquetas, la relectura de los archivos cambiados, el historial, el archivo de ajustes, las respuestas y acciones del runner sin sesión de D-Bus, las órdenes que abren o crean una nota, el instalador, que la versión sea la del spec, y las herramientas de publicación (las firmas, con una clave desechable, lo que queda en `dist/` y el depósito de Zenodo). Usan notas hechas para ellas. `tools/test.py` las corre a la vez, cada archivo en un proceso propio, en unos seis segundos; el `%check` del RPM corre las del programa de la misma manera.
+Hay 97 pruebas en `tests/`, con unittest. Revisan el análisis de una nota (título, etiquetas, ID tras una línea de planificación, palabras de tarea, enlaces, etiquetas heredadas, alias, exclusiones, una nota que empieza en el segundo nivel), la lectura de una base de org-roam hecha para la prueba y el paso a la carpeta cuando la base está dañada, el orden de los resultados, la búsqueda sin tildes ni apóstrofos y con etiquetas, la relectura de los archivos cambiados, el historial, el archivo de ajustes, las respuestas y acciones del runner sin sesión de D-Bus, las órdenes que abren o crean una nota, el instalador, que la versión sea la del spec, y las herramientas de publicación (las firmas, con una clave desechable, lo que queda en `dist/` y el depósito de Zenodo). Usan notas hechas para ellas. `tools/test.py` las corre a la vez, cada archivo en un proceso propio, en unos seis segundos; el `%check` del RPM corre las del programa de la misma manera.
 
 Además se comprobó a mano: el runner se arrancó en el bus de la sesión y se le preguntó por D-Bus, como pregunta KRunner, sobre las 747 notas reales; la forma de Lisp que manda la leyó el Emacs en marcha, con un nombre de archivo que lleva comillas; la aplicación de ajustes se dibujó en una pantalla virtual, con una búsqueda de prueba; y el RPM se compiló una vez, sin firmar, para ver pasar su `%check`.
 

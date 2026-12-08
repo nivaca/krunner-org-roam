@@ -10,7 +10,7 @@ krunner-py-wk and krunner-py-words), and it follows their design.  I keep
 some 750 notes in `~/roamnotes`, and org-roam's own search in Emacs finds
 them by title only; a headline deep inside a note was found only by a
 full-text search, with all its noise.  Here I explain how it was made, in
-four stages.
+five stages.
 
 krunner-org-roam is free software, under the GNU General Public License,
 version 3 or later.  It is written in Python, which is under the Python
@@ -149,10 +149,26 @@ follows of org-roam got a list of their own, the README gave the DOI of
 the deposit, and the tags began to carry the address of the signing key
 as the tagger's, so that GitHub can show them as verified.
 
+5. A keyword for a new note
+---------------------------
+
+A new note could be made only at the end of a search, as its last match,
+and only when no note had that name.  To make one without searching,
+`org !new` gives a single match, "New org-roam note", that opens
+org-roam's capture.  A title may follow the keyword; without one, the
+capture asks for it in Emacs' minibuffer before it begins (a
+`read-string` inside the same timer that starts the capture).  After the
+keyword the rest is the title as it was typed, so `#` is not a tag there,
+as it is in a search.  The keyword, `!new` as usual, became a setting,
+beside the prefix in the settings app; like the prefix it is one word,
+and it is compared without regard to case.  It works even when the new
+note at the end of a search is turned off, since asking for it by name
+is another thing.
+
 Testing
 -------
 
-The program has 91 tests in `tests/`.  They check the parsing of a note
+The program has 97 tests in `tests/`.  They check the parsing of a note
 (title, tags, IDs after a planning line, TODO words, links, inherited
 tags, aliases, excluded headlines, a note that begins at the second
 level), the reading of an org-roam database made for the test (and the

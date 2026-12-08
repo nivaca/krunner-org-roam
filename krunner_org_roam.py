@@ -17,7 +17,10 @@ enlace de Org a él y abren los ajustes (settings_dialog.py).  «org ?» (o
 «org settings») da un solo resultado, que abre los ajustes.  El prefijo
 solo («org») muestra las últimas notas abiertas, y al final de los
 resultados se ofrece crear una nota nueva con lo escrito (la captura de
-org-roam).  Necesita python3-dbus y python3-gobject.
+org-roam).  «org !new» (la palabra se cambia en los ajustes) da un solo
+resultado, que abre la captura en Emacs: con el título que sigue, o
+pidiéndolo («org !new Ockham y la suposición»).  Necesita python3-dbus y
+python3-gobject.
 """
 
 import argparse
@@ -119,6 +122,17 @@ def new_title(text: str) -> str:
     return ' '.join(w for w in text.split() if not w.startswith('#'))
 
 
+def asks_new(text: str, keyword: str) -> str | None:
+    """The title of the new note that TEXT asks for with KEYWORD ('' for
+    the keyword alone, when Emacs asks for it), or None if TEXT is not
+    that: org !new Ockham on supposition."""
+    word, _, rest = text.strip().partition(' ')
+    if word.lower() != keyword.lower():
+        return None
+    # (el resto, tal como se escribió: aquí # no marca etiquetas)
+    return rest.strip()
+
+
 def properties(**values) -> dbus.Dictionary:
     return dbus.Dictionary({'category': CATEGORY, **values}, signature='sv')
 
@@ -135,7 +149,9 @@ class Runner(dbus.service.Object):
         self.mine = runner_settings.load()
         self.index = self._index()
         self.found: dict[str, notes.Heading] = {}   # (de la última respuesta)
-        self.title = ''                 # (el de «New note», si lo hay)
+        # El título de la nota nueva que se ofrece ('' si Emacs lo pide;
+        # None, si no se ofrece ninguna)
+        self.title: str | None = None
 
     def _index(self) -> notes.Index:
         return notes.Index(self.mine.folder, self.mine.database)
@@ -165,9 +181,19 @@ class Runner(dbus.service.Object):
         if text is None:
             return []
         self.found = {}
-        self.title = ''
+        self.title = None
         if not text.strip():
             return self.recent(mine.results)
+        title = asks_new(text, mine.new_keyword)
+        if title is not None:
+            # Only the new note: org !new [TITLE]
+            self.title = title
+            name = f'New note: {title}' if title else 'New org-roam note'
+            note = 'org-roam capture, in Emacs' + \
+                ('' if title else ' (it asks for the title)')
+            return [('new', name, 'document-new', EXACT, 1.0,
+                     properties(subtext=note,
+                                actions=dbus.Array([], signature='s')))]
         if asks_settings(text):
             return [('settings', 'org-roam settings', 'configure', EXACT, 1.0,
                      properties(subtext='The prefix, the notes and the '
@@ -227,7 +253,7 @@ class Runner(dbus.service.Object):
             self.open_settings()
             return
         if str(key) == 'new':
-            if self.title:
+            if self.title is not None:
                 opener.new_note(self.title)
             return
         h = self.found.get(str(key))

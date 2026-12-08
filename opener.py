@@ -46,18 +46,22 @@ def emacs_eval(file: str, line: int) -> str:
   t)"""
 
 
-def capture_eval(title: str) -> str:
+def capture_eval(title: str = '') -> str:
     """What makes a new note titled TITLE: org-roam's capture, with its
     templates, as org-roam-node-find does for a title it does not know.
-    It runs from a timer, so that emacsclient does not wait for the
-    capture (which may ask for a template)."""
+    Without TITLE, Emacs asks for it first.  It runs from a timer, so that
+    emacsclient does not wait for the capture (which may ask for a
+    template)."""
+    # Sin título, lo pide el minibúfer de Emacs
+    name = _elisp(title) if title.strip() else \
+        '(read-string "Title of the new note: ")'
     return f"""(progn
   {_RAISE}
   (run-at-time 0 nil
     (lambda ()
       (require 'org-roam)
       (org-roam-capture-
-       :node (org-roam-node-create :title {_elisp(title)})
+       :node (org-roam-node-create :title {name})
        :props '(:finalize find-file))))
   t)"""
 
@@ -110,9 +114,9 @@ def open_note(file: str, line: int, editor: str = '') -> None:
     _later(run)
 
 
-def new_note(title: str) -> None:
-    """A new org-roam note titled TITLE, by the capture of org-roam (in
-    Emacs, whatever the editor of the settings: the capture is
-    org-roam's)."""
+def new_note(title: str = '') -> None:
+    """A new org-roam note titled TITLE (or the title Emacs asks for), by
+    the capture of org-roam (in Emacs, whatever the editor of the
+    settings: the capture is org-roam's)."""
     form = capture_eval(title)
     _later(lambda: _emacs(form, ['emacs', '--eval', form]))

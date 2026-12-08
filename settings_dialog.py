@@ -102,11 +102,17 @@ class Dialog:
                       text=text).grid(row=row, column=1, columnspan=2,
                                       sticky='w', pady=(0, 6))
 
-        # El prefijo
+        # El prefijo, y a su lado la palabra de la nota nueva
         label(0, 'Prefix')
+        words = ttk.Frame(frame)
+        words.grid(row=0, column=1, columnspan=2, sticky='w', pady=4)
         self.prefix = tk.StringVar(value=saved.prefix)
-        ttk.Entry(frame, textvariable=self.prefix, width=8).grid(
-            row=0, column=1, sticky='w', pady=4)
+        ttk.Entry(words, textvariable=self.prefix, width=8).pack(side='left')
+        ttk.Label(words, text='New note keyword').pack(side='left',
+                                                       padx=(16, 6))
+        self.new_keyword = tk.StringVar(value=saved.new_keyword)
+        ttk.Entry(words, textvariable=self.new_keyword,
+                  width=8).pack(side='left')
         # La carpeta de las notas
         label(1, 'Notes folder')
         self.folder = tk.StringVar(value=saved.folder)
@@ -147,6 +153,7 @@ class Dialog:
         self.note.grid(row=8, column=0, columnspan=3, sticky='w',
                        pady=(8, 0))
         self.prefix.trace_add('write', lambda *_: self._show_note())
+        self.new_keyword.trace_add('write', lambda *_: self._show_note())
         self._show_note()
 
         # Las notas que se encuentran con estos ajustes
@@ -313,14 +320,18 @@ class Dialog:
     # ---- ajustes ---------------------------------------------------------
 
     def _show_note(self):
-        """How to search, with the prefix being typed."""
+        """How to search, with the prefix and the keyword being typed."""
         prefix = good_prefix(self.prefix.get())
+        keyword = good_prefix(self.new_keyword.get())
         if prefix is None:
             text = 'The prefix is a word, without spaces.'
+        elif keyword is None:
+            text = 'The new note keyword is a word, without spaces.'
         else:
             text = (f'In KRunner, type: {prefix} WORDS, or {prefix} WORDS '
                     '#tag for the notes with that tag;\n'
-                    f'{prefix} alone shows the notes opened last.  '
+                    f'{prefix} alone shows the notes opened last; '
+                    f'{prefix} {keyword} [TITLE] makes a new note.\n'
                     'Changes are seen at the next search.')
         self.note.config(text=text)
 
@@ -372,6 +383,8 @@ class Dialog:
             results = runner_settings.RESULTS
         return RunnerSettings(
             prefix=good_prefix(self.prefix.get()) or runner_settings.PREFIX,
+            new_keyword=good_prefix(self.new_keyword.get())
+            or runner_settings.NEW_KEYWORD,
             folder=self.folder.get().strip() or runner_settings.FOLDER,
             database=self.database.get().strip(),
             results=results,
@@ -382,6 +395,10 @@ class Dialog:
         if good_prefix(self.prefix.get()) is None:
             messagebox.showerror(parent=self.root, message=(
                 'The prefix is a word, without spaces.'))
+            return
+        if good_prefix(self.new_keyword.get()) is None:
+            messagebox.showerror(parent=self.root, message=(
+                'The new note keyword is a word, without spaces.'))
             return
         folder = os.path.expanduser(self.folder.get().strip()
                                     or runner_settings.FOLDER)

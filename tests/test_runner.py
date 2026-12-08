@@ -68,6 +68,22 @@ class TestHelpers(unittest.TestCase):
         self.assertIn('(run-at-time 0 nil', text)
         self.assertEqual(text.count('('), text.count(')'))
 
+    def test_capture_eval_asks_the_title(self):
+        # Sin título, Emacs lo pide
+        for title in ('', '  '):
+            text = opener.capture_eval(title)
+            self.assertIn('(org-roam-node-create :title (read-string ', text)
+            self.assertEqual(text.count('('), text.count(')'))
+
+    def test_asks_new(self):
+        self.assertEqual(kr.asks_new('!new', '!new'), '')
+        self.assertEqual(kr.asks_new('  !NEW  ', '!new'), '')
+        self.assertEqual(kr.asks_new('!new Ockham on #supposition', '!new'),
+                         'Ockham on #supposition')
+        self.assertEqual(kr.asks_new('+n Big idea', '+n'), 'Big idea')
+        self.assertIsNone(kr.asks_new('!newer idea', '!new'))
+        self.assertIsNone(kr.asks_new('idea !new', '!new'))
+
 
 class TestRunner(unittest.TestCase):
 
@@ -117,6 +133,45 @@ class TestRunner(unittest.TestCase):
         runner_settings.save(runner_settings.RunnerSettings(
             folder=self.folder, database='', new_note=False))
         self.assertEqual(self.runner.Match('org Big idea'), [])
+
+    def test_new_keyword(self):
+        # org !new: solo la nota nueva, y Emacs pide el título
+        found = self.runner.Match('org !new')
+        self.assertEqual(len(found), 1)
+        self.assertEqual(found[0][:2], ('new', 'New org-roam note'))
+        self.assertEqual(found[0][3], kr.EXACT)
+        with mock.patch.object(opener, 'new_note') as made:
+            self.runner.Run('new', '')
+        made.assert_called_once_with('')
+        # Con título, aunque haya una nota que se llame así
+        found = self.runner.Match('org !new Supposition')
+        self.assertEqual([m[:2] for m in found],
+                         [('new', 'New note: Supposition')])
+        with mock.patch.object(opener, 'new_note') as made:
+            self.runner.Run('new', '')
+        made.assert_called_once_with('Supposition')
+        # Aun sin «Offer a new note» en los ajustes
+        runner_settings.save(runner_settings.RunnerSettings(
+            folder=self.folder, database='', new_note=False))
+        self.assertEqual(self.runner.Match('org !new')[0][0], 'new')
+
+    def test_new_keyword_from_settings(self):
+        runner_settings.save(runner_settings.RunnerSettings(
+            prefix='roam', folder=self.folder, database='',
+            new_keyword='+n'))
+        self.assertEqual(self.runner.Match('roam +n Idea')[0][:2],
+                         ('new', 'New note: Idea'))
+        # (la palabra de antes ya no es la de la nota nueva)
+        self.assertNotIn(('new', 'New org-roam note'),
+                         [m[:2] for m in self.runner.Match('roam !new')])
+
+    def test_no_new_note_after_a_search(self):
+        # Una búsqueda deja de ofrecerla: Run no hace nada
+        self.runner.Match('org !new Idea')
+        self.runner.Match('org supposition')
+        with mock.patch.object(opener, 'new_note') as made:
+            self.runner.Run('new', '')
+        made.assert_not_called()
 
     def test_recent(self):
         key = self.runner.Match('org signif')[0][0]
