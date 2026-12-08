@@ -14,6 +14,11 @@ are on [GitHub](https://github.com/nivaca/krunner-org-roam/releases).
 - "New note: WORDS", at the end of the results, also opens
   `org-roam-node-find` in a new frame, with the words already typed,
   instead of starting org-roam's capture from a timer.
+- Closing or cancelling that frame no longer opens Emacs again a few
+  seconds later. The runner took any error of `emacsclient` (and an Emacs
+  busy with a question) for a missing Emacs server, and started a new
+  Emacs with the same command; now it looks for the server's socket, and
+  starts an Emacs of its own only when there is none.
 
 ## 1.0.1 — 2026-12-08
 

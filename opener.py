@@ -12,7 +12,9 @@ llama (KRunner, la ventana de ajustes) no espere.  No sabe nada de D-Bus.
 
 from __future__ import annotations
 
+import os
 import shlex
+import socket
 import subprocess
 import sys
 import threading
@@ -66,22 +68,70 @@ def editor_command(editor: str, file: str, line: int) -> list[str]:
             for a in args]
 
 
+def _socket() -> str:
+    """Where emacsclient looks for the Emacs server, as it does:
+    $EMACS_SOCKET_NAME, or "server" in $XDG_RUNTIME_DIR/emacs (or in
+    /tmp/emacsUID)."""
+    name = os.environ.get('EMACS_SOCKET_NAME') or 'server'
+    if os.path.isabs(name):
+        return name
+    runtime = os.environ.get('XDG_RUNTIME_DIR')
+    folder = os.path.join(runtime, 'emacs') if runtime else \
+        f'/tmp/emacs{os.getuid()}'
+    return os.path.join(folder, name)
+
+
+def _server() -> bool:
+    """Whether an Emacs server is running.  Its socket is tried, without
+    asking Emacs anything: a server busy with a question (a note being
+    made in another frame) is there all the same, and must not be taken
+    for a missing one, which would start a second Emacs."""
+    # (un servidor por TCP deja su archivo en ~/.emacs.d/server)
+    if os.path.exists(os.path.expanduser('~/.emacs.d/server/server')):
+        return True
+    connection = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    connection.settimeout(1)
+    try:
+        connection.connect(_socket())
+        return True
+    except OSError:
+        # (no está, o es un socket viejo de un Emacs que ya no corre)
+        return False
+    finally:
+        connection.close()
+
+
 def _emacs(form: str, fallback: list[str], frame: str = '-r') -> None:
     """FORM evaluated by the Emacs that runs, or else FALLBACK (a new
-    Emacs) started.  FRAME is -r (the frame there is) or -c (a new one)."""
-    # (emacsclient falla si no hay un servidor de Emacs corriendo)
+    Emacs) started.  FRAME is -r (the frame there is) or -c (a new one).
+    Only a missing server starts FALLBACK: an error of FORM, or a frame
+    closed before it ends, is not taken for one."""
+    if not _server():
+        try:
+            subprocess.Popen(fallback, start_new_session=True)
+        except OSError as e:
+            print(f'krunner-org-roam: emacs: {e}', file=sys.stderr)
+        return
+    command = ['emacsclient', '-n', frame, '--eval', form]
+    if frame == '-c':
+        # A new frame that asks something: started, and left to itself
+        # (it may stay open as long as one likes, or be closed)
+        try:
+            subprocess.Popen(command, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL,
+                             start_new_session=True)
+        except OSError as e:
+            print(f'krunner-org-roam: emacsclient: {e}', file=sys.stderr)
+        return
+    # (abrir una nota en el marco que hay es rápido: se espera, y un error
+    # solo se cuenta)
     try:
-        done = subprocess.run(['emacsclient', '-n', frame, '--eval', form],
-                              stdout=subprocess.DEVNULL,
+        done = subprocess.run(command, stdout=subprocess.DEVNULL,
                               stderr=subprocess.DEVNULL, timeout=15)
-        if done.returncode == 0:
-            return
-    except (OSError, subprocess.TimeoutExpired):
-        pass
-    try:
-        subprocess.Popen(fallback, start_new_session=True)
-    except OSError as e:
-        print(f'krunner-org-roam: emacs: {e}', file=sys.stderr)
+        if done.returncode != 0:
+            print('krunner-org-roam: emacsclient failed', file=sys.stderr)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        print(f'krunner-org-roam: emacsclient: {e!r}', file=sys.stderr)
 
 
 def _later(work) -> None:

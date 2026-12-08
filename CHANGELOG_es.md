@@ -15,6 +15,11 @@ sus archivos, están en
 - «New note: PALABRAS», al final de los resultados, también abre
   `org-roam-node-find` en un marco nuevo, con las palabras ya escritas,
   en lugar de empezar la captura de org-roam desde un temporizador.
+- Cerrar o cancelar ese marco ya no vuelve a abrir Emacs unos segundos
+  después. El runner tomaba cualquier error de `emacsclient` (y un Emacs
+  ocupado con una pregunta) por la falta de un servidor de Emacs, y
+  arrancaba un Emacs nuevo con la misma orden; ahora busca el socket del
+  servidor, y solo arranca un Emacs propio cuando no lo hay.
 
 ## 1.0.1 — 2026-12-08
 

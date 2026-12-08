@@ -168,7 +168,19 @@ it, with the title already typed if one follows the keyword.  The
 question then belongs to that frame, C-g works as anywhere else, and
 org-roam does the rest as usual (it also lets one pick a note that is
 already there).  The last match of a search, "New note: WORDS", went the
-same way, and the timer is gone.  After the
+same way, and the timer is gone.
+
+That worked, but closing the frame without making the note brought the
+same question back a few seconds later.  The runner took any error of
+emacsclient for a missing Emacs server, and then started an Emacs of
+its own with the same command; a frame closed before its question was
+answered is such an error, and so is an Emacs that does not answer
+because a question is open in another frame (while org-roam-node-find
+waits, the server serves no one else).  Now the runner tries the
+server's socket instead of asking Emacs anything: the socket accepts a
+connection even when Emacs is busy, and only when it is not there does
+the runner start an Emacs.  The new frame is started and left alone, as
+it may stay open as long as one likes.  After the
 keyword the rest is the title as it was typed, so `#` is not a tag there,
 as it is in a search.  The keyword, `!new` as usual, became a setting,
 beside the prefix in the settings app; like the prefix it is one word,
@@ -179,7 +191,7 @@ is another thing.
 Testing
 -------
 
-The program has 97 tests in `tests/`.  They check the parsing of a note
+The program has 100 tests in `tests/`.  They check the parsing of a note
 (title, tags, IDs after a planning line, TODO words, links, inherited
 tags, aliases, excluded headlines, a note that begins at the second
 level), the reading of an org-roam database made for the test (and the

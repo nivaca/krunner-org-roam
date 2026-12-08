@@ -5,6 +5,7 @@
 install.py (sin escribir en la carpeta personal)."""
 
 import os
+import socket
 import sys
 import tempfile
 import unittest
@@ -216,16 +217,23 @@ class TestRunner(unittest.TestCase):
 
 class TestOpenNote(unittest.TestCase):
 
-    def run_note(self, editor, client_status=0):
-        """open_note, with its thread run at once and nothing started."""
+    def started(self, work, server=True, client_status=0):
+        """WORK (open_note or new_note) with its thread run at once and
+        nothing started: SERVER is whether an Emacs server is there,
+        CLIENT_STATUS what emacsclient gives."""
         done = mock.Mock(returncode=client_status)
         with mock.patch.object(opener.threading, 'Thread') as thread, \
+                mock.patch.object(opener, '_server', return_value=server), \
                 mock.patch.object(opener.subprocess, 'run',
                                   return_value=done) as run, \
                 mock.patch.object(opener.subprocess, 'Popen') as popen:
-            opener.open_note('/n/a.org', 4, editor)
+            work()
             thread.call_args.kwargs['target']()
         return run, popen
+
+    def run_note(self, editor, **kw):
+        return self.started(lambda: opener.open_note('/n/a.org', 4, editor),
+                            **kw)
 
     def test_emacsclient(self):
         run, popen = self.run_note('')
@@ -234,21 +242,56 @@ class TestOpenNote(unittest.TestCase):
         popen.assert_not_called()
 
     def test_new_emacs_without_server(self):
-        _, popen = self.run_note('', client_status=1)
+        _, popen = self.run_note('', server=False)
         self.assertEqual(popen.call_args.args[0], ['emacs', '+4', '/n/a.org'])
 
+    def test_a_failed_emacsclient_starts_no_other_emacs(self):
+        # Con servidor, un error de emacsclient no abre otro Emacs
+        _, popen = self.run_note('', client_status=1)
+        popen.assert_not_called()
+
+    def test_new_note_in_a_new_frame(self):
+        run, popen = self.started(lambda: opener.new_note('Idea'))
+        # (el marco nuevo se lanza y no se espera: cerrarlo no es un error)
+        run.assert_not_called()
+        self.assertEqual(popen.call_count, 1)
+        command = popen.call_args.args[0]
+        self.assertEqual(command[:4], ['emacsclient', '-n', '-c', '--eval'])
+        self.assertIn('(org-roam-node-find nil "Idea")', command[4])
+
     def test_new_note_without_server(self):
-        done = mock.Mock(returncode=1)
-        with mock.patch.object(opener.threading, 'Thread') as thread, \
-                mock.patch.object(opener.subprocess, 'run',
-                                  return_value=done) as run, \
-                mock.patch.object(opener.subprocess, 'Popen') as popen:
-            opener.new_note('Idea')
-            thread.call_args.kwargs['target']()
-        # (primero emacsclient, en un marco nuevo; luego un Emacs nuevo)
-        self.assertEqual(run.call_args.args[0][:4],
-                         ['emacsclient', '-n', '-c', '--eval'])
+        _, popen = self.started(lambda: opener.new_note('Idea'),
+                                server=False)
+        self.assertEqual(popen.call_count, 1)
         self.assertEqual(popen.call_args.args[0][:2], ['emacs', '--eval'])
+
+    def test_server_by_its_socket(self):
+        # Un servidor ocupado acepta la conexión igual; uno que no está, no
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, 'server')
+            listening = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            listening.bind(path)
+            listening.listen(1)
+            self.addCleanup(listening.close)
+            with mock.patch.dict(os.environ, {'EMACS_SOCKET_NAME': path}), \
+                    mock.patch.object(opener.os.path, 'exists',
+                                      return_value=False):
+                self.assertTrue(opener._server())
+            listening.close()
+            with mock.patch.dict(os.environ, {'EMACS_SOCKET_NAME': path}), \
+                    mock.patch.object(opener.os.path, 'exists',
+                                      return_value=False):
+                self.assertFalse(opener._server())
+
+    def test_socket_path(self):
+        with mock.patch.dict(os.environ, {'XDG_RUNTIME_DIR': '/run/user/7'},
+                             clear=False):
+            os.environ.pop('EMACS_SOCKET_NAME', None)
+            self.assertEqual(opener._socket(), '/run/user/7/emacs/server')
+            os.environ['EMACS_SOCKET_NAME'] = 'other'
+            self.assertEqual(opener._socket(), '/run/user/7/emacs/other')
+            os.environ['EMACS_SOCKET_NAME'] = '/x/sock'
+            self.assertEqual(opener._socket(), '/x/sock')
 
     def test_other_editor(self):
         run, popen = self.run_note('kate -l {line}')
