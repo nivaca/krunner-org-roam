@@ -152,8 +152,9 @@ as the tagger's, so that GitHub can show them as verified.
 5. A keyword for a new note
 ---------------------------
 
-A new note could be made only at the end of a search, as its last match,
-and only when no note had that name.  To make one without searching,
+The version 1.1, the same day, added a way to make a note without
+searching.  Until then a new note could be made only at the end of a
+search, as its last match, and only when no note had that name.  Now
 `org !new` gives a single match, "New org-roam note".  My first try
 asked for the title in Emacs' minibuffer, from the same timer that
 started the capture, and it locked Emacs: in a timer C-g does nothing,
@@ -213,6 +214,9 @@ bus and asked by D-Bus, as KRunner asks, over my 747 notes; the Lisp form
 it sends was read back by the running Emacs, with a file name that has
 quotes in it; the settings app was drawn on a virtual screen, with a
 trial search, to see its colours and its results; and the RPM was built
-once, unsigned, to see its `%check` pass.  The program has 34 files,
-around 6,200 lines; 4,450 of them are Python, 1,570 in the program itself
+once, unsigned, to see its `%check` pass.  For `org !new`, a separate
+Emacs daemon with stand-ins for org-roam's functions, its frames in a
+terminal driven by tmux, showed each way of asking for the title, and
+the last one was tried in a real window.  The program has 36 files,
+around 6,700 lines; 4,660 of them are Python, 1,670 in the program itself
 and the rest in the tests and the release tools.

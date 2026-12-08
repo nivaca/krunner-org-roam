@@ -1,4 +1,4 @@
-# krunner-org-roam 1.0.1: descripción
+# krunner-org-roam 1.1: descripción
 
 ## Análisis
 
@@ -22,7 +22,7 @@ La segunda decisión fue tener el índice en memoria. El runner queda corriendo,
 
 ## Implementación
 
-Está escrito en Python 3.14 o posterior, con dbus-python y PyGObject para D-Bus y Tkinter para la aplicación de ajustes. El programa tiene unas 1.570 líneas de Python; con las pruebas y las herramientas de publicación, unas 4.450.
+Está escrito en Python 3.14 o posterior, con dbus-python y PyGObject para D-Bus y Tkinter para la aplicación de ajustes. El programa tiene unas 1.670 líneas de Python; con las pruebas y las herramientas de publicación, unas 4.660.
 
 ### La base de datos de org-roam
 

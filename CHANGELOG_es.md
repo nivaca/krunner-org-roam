@@ -4,7 +4,7 @@ Los cambios notables de krunner-org-roam. Las versiones publicadas, con
 sus archivos, están en
 [GitHub](https://github.com/nivaca/krunner-org-roam/releases).
 
-## Sin publicar
+## 1.1 — 2026-12-08
 
 - `org !new` crea una nota nueva sin buscar: su único resultado abre un
   marco nuevo de Emacs con `org-roam-node-find`, que pregunta por la nota;
