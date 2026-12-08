@@ -155,9 +155,19 @@ as the tagger's, so that GitHub can show them as verified.
 A new note could be made only at the end of a search, as its last match,
 and only when no note had that name.  To make one without searching,
 `org !new` gives a single match, "New org-roam note", that opens
-org-roam's capture.  A title may follow the keyword; without one, the
-capture asks for it in Emacs' minibuffer before it begins (a
-`read-string` inside the same timer that starts the capture).  After the
+org-roam's capture.  A title may follow the keyword; without one, Emacs
+asks for it in the minibuffer before the capture begins.  The first try
+locked Emacs: the question was asked from a timer, where C-g does
+nothing, and Emacs 31 enters a "single-keyboard mode" when the minibuffer
+opens outside a command, which here left the frame locked ("Frame is
+locked").  I reproduced it with a separate Emacs daemon, a frame in a
+terminal and stand-ins for org-roam's functions, and tried three ways.
+Asking while Emacs handles emacsclient's request hangs in the same way;
+handing a command to Emacs' command loop never reaches the frame.  What
+works is to ask in the timer with both things turned off for that one
+question (`inhibit-quit` and `multiple-terminals-merge-keyboards`, bound
+with `let`, so the user's settings stay as they are): the title reaches
+the capture, and C-g cancels the note.  After the
 keyword the rest is the title as it was typed, so `#` is not a tag there,
 as it is in a search.  The keyword, `!new` as usual, became a setting,
 beside the prefix in the settings app; like the prefix it is one word,

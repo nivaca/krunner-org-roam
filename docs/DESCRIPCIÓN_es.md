@@ -38,7 +38,7 @@ Cada palabra debe estar en el encabezado o en un alias (3 puntos si empieza una 
 
 ### Abrir y crear en Emacs
 
-En lugar de `emacsclient +LÍNEA`, que dejaría el encabezado plegado, el runner manda una forma de Lisp que visita el archivo, va a la línea, despliega el encabezado y trae el marco al frente. Si no hay un Emacs corriendo, se abre uno nuevo. La nota nueva llama a `org-roam-capture-` desde un temporizador, porque Emacs puede preguntar por la plantilla y emacsclient esperaría la respuesta. Se pide también sin buscar, con `org !new` (la palabra es un ajuste) y, si se quiere, el título; sin él, Emacs lo pregunta en el minibúfer, en el mismo temporizador, antes de empezar la captura.
+En lugar de `emacsclient +LÍNEA`, que dejaría el encabezado plegado, el runner manda una forma de Lisp que visita el archivo, va a la línea, despliega el encabezado y trae el marco al frente. Si no hay un Emacs corriendo, se abre uno nuevo. La nota nueva llama a `org-roam-capture-` desde un temporizador, porque Emacs puede preguntar por la plantilla y emacsclient esperaría la respuesta. Se pide también sin buscar, con `org !new` (la palabra es un ajuste) y, si se quiere, el título; sin él, Emacs lo pregunta en el minibúfer, en el mismo temporizador, antes de empezar la captura. Para esa sola pregunta se ligan con `let` `inhibit-quit` a nil (en un temporizador C-g no serviría) y `multiple-terminals-merge-keyboards` a t (si no, Emacs 31 bloquea el marco al abrir el minibúfer fuera de una orden); C-g cancela la nota.
 
 ### La aplicación de ajustes
 

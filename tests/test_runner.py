@@ -63,8 +63,10 @@ class TestHelpers(unittest.TestCase):
 
     def test_capture_eval(self):
         text = opener.capture_eval('A "quoted" title')
-        self.assertIn('(org-roam-node-create :title "A \\"quoted\\" title")',
-                      text)
+        self.assertIn('(let ((title "A \\"quoted\\" title"))', text)
+        self.assertIn('(org-roam-node-create :title title)', text)
+        # (con título no se pregunta nada)
+        self.assertNotIn('read-string', text)
         self.assertIn('(run-at-time 0 nil', text)
         self.assertEqual(text.count('('), text.count(')'))
 
@@ -72,7 +74,12 @@ class TestHelpers(unittest.TestCase):
         # Sin título, Emacs lo pide
         for title in ('', '  '):
             text = opener.capture_eval(title)
-            self.assertIn('(org-roam-node-create :title (read-string ', text)
+            self.assertIn('(read-string "Title of the new note: ")', text)
+            # En el temporizador: C-g cancela, y Emacs 31 no bloquea el marco
+            self.assertIn('(inhibit-quit nil)', text)
+            self.assertIn('(multiple-terminals-merge-keyboards t)', text)
+            self.assertIn('(quit nil)', text)
+            self.assertLess(text.index('run-at-time'), text.index('read-string'))
             self.assertEqual(text.count('('), text.count(')'))
 
     def test_asks_new(self):

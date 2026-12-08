@@ -49,20 +49,31 @@ def emacs_eval(file: str, line: int) -> str:
 def capture_eval(title: str = '') -> str:
     """What makes a new note titled TITLE: org-roam's capture, with its
     templates, as org-roam-node-find does for a title it does not know.
-    Without TITLE, Emacs asks for it first.  It runs from a timer, so that
-    emacsclient does not wait for the capture (which may ask for a
-    template)."""
-    # Sin título, lo pide el minibúfer de Emacs
-    name = _elisp(title) if title.strip() else \
-        '(read-string "Title of the new note: ")'
+    It runs from a timer, so that emacsclient does not wait for the
+    capture (which may ask for a template).  Without TITLE, Emacs asks for
+    it first, in that timer; C-g there cancels the note."""
+    if title.strip():
+        name = _elisp(title)
+    else:
+        # Sin título, lo pide el minibúfer.  En un temporizador C-g no
+        # sirve (inhibit-quit es t), y Emacs 31 bloquea el marco («Frame
+        # is locked») al entrar al minibúfer fuera de una orden: las dos
+        # cosas se apagan solo para esta pregunta.  C-g da nil: sin nota
+        name = ('(condition-case nil\n'
+                '                 (let ((inhibit-quit nil)\n'
+                '                       (multiple-terminals-merge-keyboards t))\n'
+                '                   (read-string "Title of the new note: "))\n'
+                '               (quit nil))')
     return f"""(progn
   {_RAISE}
   (run-at-time 0 nil
     (lambda ()
-      (require 'org-roam)
-      (org-roam-capture-
-       :node (org-roam-node-create :title {name})
-       :props '(:finalize find-file))))
+      (let ((title {name}))
+        (when (and title (not (string-blank-p title)))
+          (require 'org-roam)
+          (org-roam-capture-
+           :node (org-roam-node-create :title title)
+           :props '(:finalize find-file))))))
   t)"""
 
 
