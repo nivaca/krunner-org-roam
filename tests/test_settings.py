@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Nicolas Vaughan <nicolasvaughan@proton.me>
-# This file is part of krunner-org-roam. See the LICENCE.txt file for details.
+# This file is part of krunner-org-roam. See the LICENSE file for details.
 """Pruebas de runner_settings.py, con una carpeta de ajustes temporal."""
 
 import os

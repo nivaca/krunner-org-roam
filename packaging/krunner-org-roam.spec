@@ -5,7 +5,7 @@
 # under the terms of the GNU General Public License as published by the
 # Free Software Foundation, either version 3 of the License, or (at your
 # option) any later version. This program is distributed WITHOUT ANY
-# WARRANTY; see the LICENCE.txt file, or <https://www.gnu.org/licenses/>.
+# WARRANTY; see the LICENSE file, or <https://www.gnu.org/licenses/>.
 #
 # Build with packaging/build-rpm.sh, which makes the source tarball. The
 # version of the program is this spec's Version (tools/release.py reads it).
@@ -97,7 +97,7 @@ assert found[0][1] == "Supposition", found
 cd -
 
 %files
-%license LICENCE.txt
+%license LICENSE
 %doc README.md
 %{_datadir}/%{name}/
 %{_datadir}/krunner/dbusplugins/org-roam.desktop

@@ -8,7 +8,7 @@ De ahí salieron los requisitos. Había que buscar en los encabezados de todas l
 
 Más tarde se sumaron dos cosas. Las notas abiertas a menudo debían ir primero, y el prefijo solo debía mostrar las últimas. Y los ajustes necesitaban una aplicación que dijera si estaban bien, con una búsqueda de prueba, en lugar de descubrirlo en KRunner al no encontrar nada.
 
-Fue desarrollado por Nicolas Vaughan, profesor asociado de Literatura de la Facultad de Artes y Humanidades de la Universidad de los Andes (Bogotá, Colombia), en diciembre de 2026, después de otros tres runners suyos (krunner-abbr, krunner-py-wk y krunner-py-words), cuyo diseño y cuya manera de publicar sigue. Es software libre, bajo la Licencia Pública General de GNU, versión 3 o posterior.
+Fue desarrollado por Nicolas Vaughan, profesor asociado de Literatura de la Facultad de Artes y Humanidades de la Universidad de los Andes (Bogotá, Colombia), en diciembre de 2026, después de otros tres runners suyos (krunner-abbr, krunner-py-wk y krunner-py-words), cuyo diseño y cuya manera de publicar sigue. Es software libre, bajo la Licencia Pública General de GNU, versión 3 o posterior. El software libre que usa, con sus autores y licencias, está en [TERCEROS_es.md](TERCEROS_es.md).
 
 ## Diseño
 

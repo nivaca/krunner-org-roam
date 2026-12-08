@@ -4,6 +4,13 @@ Los cambios notables de krunner-org-roam. Las versiones publicadas, con
 sus archivos, están en
 [GitHub](https://github.com/nivaca/krunner-org-roam/releases).
 
+## Sin publicar
+
+- La licencia está en `LICENSE` (era `LICENCE.txt`).
+- `docs/THIRD-PARTY.md` y `docs/TERCEROS_es.md` listan el software libre
+  que usa el runner, con sus autores y licencias.
+- El README da el DOI de las versiones en Zenodo.
+
 ## 1.0 — 2026-12-08
 
 - Primera versión: los encabezados de las notas de org-roam en KRunner

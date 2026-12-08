@@ -20,7 +20,9 @@ Python) for its settings window.  It reads the database of org-roam, the
 Emacs package of Jethro Kuan (GPL 3 or later), and it asks Emacs and Org
 mode (GPL 3 or later) to open the notes, but it takes no code from them:
 it only reads the table of files of that database, and sends Emacs a few
-lines of Lisp that call Org's own functions.  The installer and the test
+lines of Lisp that call Org's own functions.
+[THIRD-PARTY.md](THIRD-PARTY.md) lists all of them, with their authors
+and licences.  The installer and the test
 runner, like the packaging and the release tools, come from my earlier
 runners.
 

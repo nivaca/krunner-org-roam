@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Nicolas Vaughan <nicolasvaughan@proton.me>
-# This file is part of krunner-org-roam. See the LICENCE.txt file for details.
+# This file is part of krunner-org-roam. See the LICENSE file for details.
 
 """Prepara el depósito de una versión en Zenodo, lo sube y, si se pide, lo publica.
 

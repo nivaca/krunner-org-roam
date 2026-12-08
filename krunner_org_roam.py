@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Nicolas Vaughan <nicolasvaughan@proton.me>
-# This file is part of krunner-org-roam. See the LICENCE.txt file for details.
+# This file is part of krunner-org-roam. See the LICENSE file for details.
 """Las notas de org-roam en KRunner: se escribe «org rosa» y aparecen los
 encabezados (y los títulos) de las notas que dicen «rosa».
 

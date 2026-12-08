@@ -130,6 +130,10 @@ The RPM carries its signature inside too: after `sudo rpm --import
 RPM-GPG-KEY-krunner-org-roam`, `rpm -K` checks it.  The tag can be
 checked in a clone with `git tag -v vVERSION`.
 
+Every release is also kept on Zenodo, with the source and the same signed
+files: [10.5281/zenodo.24987187](https://doi.org/10.5281/zenodo.24987187)
+(this DOI always leads to the newest version).
+
 From a checkout (or the ZIP) instead, it needs Python 3.14 or later, the
 D-Bus bindings of Python, which Fedora KDE usually has already, and Tk
 for the settings app:
@@ -183,5 +187,7 @@ krunner_org_roam.py`: its errors are written to the terminal.
 Licence
 -------
 
-GNU General Public License, version 3 or later (see LICENCE.txt).
+GNU General Public License, version 3 or later (see LICENSE).
+The free software it uses, with its authors and licences, is listed in
+[docs/THIRD-PARTY.md](docs/THIRD-PARTY.md).
 © 2026 Nicolas Vaughan <nicolasvaughan@proton.me>.

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Nicolas Vaughan <nicolasvaughan@proton.me>
-# This file is part of krunner-org-roam. See the LICENCE.txt file for details.
+# This file is part of krunner-org-roam. See the LICENSE file for details.
 """Las notas de org-roam como encabezados que se pueden buscar.
 
 Esta parte no sabe nada de D-Bus, así que se prueba sola.  La lista de

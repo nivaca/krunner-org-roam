@@ -3,6 +3,13 @@
 All notable changes to krunner-org-roam. The releases, with their files,
 are on [GitHub](https://github.com/nivaca/krunner-org-roam/releases).
 
+## Unreleased
+
+- The licence is in `LICENSE` (it was `LICENCE.txt`).
+- `docs/THIRD-PARTY.md` and `docs/TERCEROS_es.md` list the free software
+  the runner uses, with its authors and licences.
+- The README gives the DOI of the releases on Zenodo.
+
 ## 1.0 — 2026-12-08
 
 - First version: the headlines of org-roam notes in KRunner (KDE
