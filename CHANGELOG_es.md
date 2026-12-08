@@ -6,6 +6,11 @@ sus archivos, están en
 
 ## Sin publicar
 
+- El guion de publicación (`tools/release.py`) pone la etiqueta con
+  nicolasvaughan@proton.me, la dirección de la clave de firma, como la de
+  quien etiqueta, para que GitHub la muestre como verificada; los commits
+  conservan la suya.
+
 - La licencia está en `LICENSE` (era `LICENCE.txt`).
 - `docs/THIRD-PARTY.md` y `docs/TERCEROS_es.md` listan el software libre
   que usa el runner, con sus autores y licencias.
