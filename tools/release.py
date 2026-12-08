@@ -97,6 +97,11 @@ OUT = os.path.join("build", "release")
 SUMS = os.path.join(OUT, "SHA256SUMS")
 
 
+#  Quien firma la etiqueta lleva el correo de la clave, para que
+#  GitHub la muestre como verificada (no cambia el de los commits)
+TAGGER = ("-c", "user.email=nicolasvaughan@proton.me")
+
+
 def zip_file() -> str:
     """The ZIP of the source that is published: build/release/NAME-VERSION.zip."""
     return os.path.join(OUT, f"{NAME}-{VERSION}.zip")
@@ -286,7 +291,7 @@ class Release:
                      "of the releases)")
         else:
             self.plan("Move the tag to HEAD, signed" if tagged else "Tag HEAD, signed",
-                      "git", "tag", "--force", "--sign", "--local-user", signing_key(),
+                      "git", *TAGGER, "tag", "--force", "--sign", "--local-user", signing_key(),
                       TAG, "--message", TAG)
             self.plan("Check the signature of the tag", "git", "tag", "--verify", TAG)
         self.plan(f"Push {BRANCH}", "git", "push", self.args.remote, BRANCH)
