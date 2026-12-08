@@ -1,7 +1,7 @@
 krunner-org-roam
 ================
 
-Version 1.0.
+Version 1.0.1.
 
 The headlines of your [org-roam](https://www.orgroam.com/) notes in
 KRunner (KDE Plasma 6): type `org` and some words, and the headlines that
