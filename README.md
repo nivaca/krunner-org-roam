@@ -36,18 +36,20 @@ headline (`[[id:…][…]]` if it has an ID, else a link to the file and the
 headline) and open the settings.
 
 The last match is "New note: WORDS", unless a note or headline already
-has that name: it makes a note with that title by org-roam's capture, in
-Emacs, with your capture templates (the `#tags` of the query are left out
-of the title).  It can be turned off in the settings.
+has that name: it opens a new Emacs frame with `org-roam-node-find`, the
+words already typed in its question (the `#tags` of the query are left
+out); Enter there makes the note by org-roam's capture, with your
+templates.  It can be turned off in the settings.
 
 To make a note without searching, type `org !new`: the only match is
-"New org-roam note", which opens org-roam's capture in Emacs, after
-asking for the title in the minibuffer.  With a title after the keyword,
-`org !new Ockham on supposition`, the match is "New note: Ockham on
-supposition", and the capture starts with that title (here `#` is part
-of the title, not a tag).  It works whether or not the last match of a
-search offers a new note; the keyword, `!new` as usual, can be changed
-in the settings.
+"New org-roam note", which opens a new Emacs frame with
+`org-roam-node-find`, so that you type the title there (or pick a note
+that is already there).  With a title after the keyword, `org !new
+Ockham on supposition`, the match is "New note: Ockham on supposition",
+and the title is already typed in the question (here `#` is part of the
+title, not a tag).  It works whether or not the last match of a search
+offers a new note; the keyword, `!new` as usual, can be changed in the
+settings.
 
 Which notes
 -----------
@@ -181,8 +183,8 @@ How it works
   `org.kde.krunner1`: Actions, Match, Run).
 - `notes.py`: which files, the reading of their titles, tags, IDs,
   aliases and headlines, and the search; it knows nothing of D-Bus.
-- `opener.py`: opening a note in Emacs (or another editor), and the
-  capture of a new note.
+- `opener.py`: opening a note in Emacs (or another editor), and a new
+  note (`org-roam-node-find` in a new frame).
 - `history.py`: the notes opened, and how often.
 - `settings_dialog.py`: the settings app; `runner_settings.py`: the file
   that keeps the settings.

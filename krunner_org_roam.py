@@ -189,8 +189,7 @@ class Runner(dbus.service.Object):
             # Only the new note: org !new [TITLE]
             self.title = title
             name = f'New note: {title}' if title else 'New org-roam note'
-            note = 'org-roam capture, in Emacs' + \
-                ('' if title else ' (it asks for the title)')
+            note = 'org-roam-node-find, in a new Emacs frame'
             return [('new', name, 'document-new', EXACT, 1.0,
                      properties(subtext=note,
                                 actions=dbus.Array([], signature='s')))]
@@ -219,7 +218,8 @@ class Runner(dbus.service.Object):
             self.title = title
             out.append(('new', f'New note: {title}', 'document-new',
                         POSSIBLE, 0.0,
-                        properties(subtext='org-roam capture, in Emacs',
+                        properties(subtext='org-roam-node-find, in a new '
+                                   'Emacs frame',
                                    actions=dbus.Array([], signature='s'))))
         return out
 

@@ -6,12 +6,15 @@ sus archivos, están en
 
 ## Sin publicar
 
-- `org !new` crea una nota nueva sin buscar: su único resultado abre la
-  captura de org-roam en Emacs, que pide el título; `org !new TÍTULO` la
-  empieza con ese título. La palabra (`!new` de ordinario) es un ajuste,
+- `org !new` crea una nota nueva sin buscar: su único resultado abre un
+  marco nuevo de Emacs con `org-roam-node-find`, que pregunta por la nota;
+  con `org !new TÍTULO` el título ya está escrito allí. La palabra (`!new` de ordinario) es un ajuste,
   junto al prefijo en la aplicación de ajustes (`new_keyword` en
   `settings.ini`), y funciona aunque esté apagada la nota nueva al final
   de los resultados.
+- «New note: PALABRAS», al final de los resultados, también abre
+  `org-roam-node-find` en un marco nuevo, con las palabras ya escritas,
+  en lugar de empezar la captura de org-roam desde un temporizador.
 
 ## 1.0.1 — 2026-12-08
 

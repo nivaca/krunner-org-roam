@@ -5,12 +5,15 @@ are on [GitHub](https://github.com/nivaca/krunner-org-roam/releases).
 
 ## Unreleased
 
-- `org !new` makes a new note without searching: its only match opens
-  org-roam's capture in Emacs, which asks for the title; `org !new
-  TITLE` starts it with that title. The keyword (`!new` as usual) is a
+- `org !new` makes a new note without searching: its only match opens a
+  new Emacs frame with `org-roam-node-find`, which asks for the note;
+  `org !new TITLE` has the title already typed there. The keyword (`!new` as usual) is a
   setting, beside the prefix in the settings app (`new_keyword` in
   `settings.ini`), and works even when the new note at the end of the
   results is turned off.
+- "New note: WORDS", at the end of the results, also opens
+  `org-roam-node-find` in a new frame, with the words already typed,
+  instead of starting org-roam's capture from a timer.
 
 ## 1.0.1 — 2026-12-08
 

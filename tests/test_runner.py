@@ -61,26 +61,13 @@ class TestHelpers(unittest.TestCase):
         self.assertIn('(forward-line 11)', text)
         self.assertEqual(text.count('('), text.count(')'))
 
-    def test_capture_eval(self):
-        text = opener.capture_eval('A "quoted" title')
-        self.assertIn('(let ((title "A \\"quoted\\" title"))', text)
-        self.assertIn('(org-roam-node-create :title title)', text)
-        # (con título no se pregunta nada)
-        self.assertNotIn('read-string', text)
-        self.assertIn('(run-at-time 0 nil', text)
-        self.assertEqual(text.count('('), text.count(')'))
-
-    def test_capture_eval_asks_the_title(self):
-        # Sin título, Emacs lo pide
-        for title in ('', '  '):
-            text = opener.capture_eval(title)
-            self.assertIn('(read-string "Title of the new note: ")', text)
-            # En el temporizador: C-g cancela, y Emacs 31 no bloquea el marco
-            self.assertIn('(inhibit-quit nil)', text)
-            self.assertIn('(multiple-terminals-merge-keyboards t)', text)
-            self.assertIn('(quit nil)', text)
-            self.assertLess(text.index('run-at-time'), text.index('read-string'))
-            self.assertEqual(text.count('('), text.count(')'))
+    def test_node_find_eval(self):
+        self.assertEqual(opener.node_find_eval(''),
+                         "(progn (require 'org-roam) (org-roam-node-find nil nil))")
+        # (con título, ya escrito en la pregunta, entre comillas de Lisp)
+        self.assertEqual(opener.node_find_eval(' A "quoted" title '),
+                         "(progn (require 'org-roam) "
+                         '(org-roam-node-find nil "A \\"quoted\\" title"))')
 
     def test_asks_new(self):
         self.assertEqual(kr.asks_new('!new', '!new'), '')
@@ -254,10 +241,13 @@ class TestOpenNote(unittest.TestCase):
         done = mock.Mock(returncode=1)
         with mock.patch.object(opener.threading, 'Thread') as thread, \
                 mock.patch.object(opener.subprocess, 'run',
-                                  return_value=done), \
+                                  return_value=done) as run, \
                 mock.patch.object(opener.subprocess, 'Popen') as popen:
             opener.new_note('Idea')
             thread.call_args.kwargs['target']()
+        # (primero emacsclient, en un marco nuevo; luego un Emacs nuevo)
+        self.assertEqual(run.call_args.args[0][:4],
+                         ['emacsclient', '-n', '-c', '--eval'])
         self.assertEqual(popen.call_args.args[0][:2], ['emacs', '--eval'])
 
     def test_other_editor(self):

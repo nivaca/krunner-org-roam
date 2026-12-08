@@ -33,9 +33,8 @@ Programas y formatos
   `files` de la base SQLite de org-roam, para saber qué notas están
   indexadas; lee `ROAM_ALIASES` como org-roam (palabras, o varias entre
   comillas) y deja fuera lo que lleva `ROAM_EXCLUDE`, como org-roam.  Las
-  notas nuevas las hacen las funciones de org-roam
-  (`org-roam-capture-`, `org-roam-node-create`), llamadas en el Emacs que
-  está corriendo.
+  notas nuevas las hace la orden de org-roam `org-roam-node-find`,
+  llamada en un marco nuevo del Emacs que está corriendo.
 - **Org mode** — Carsten Dominik, Bastien Guerry, Ihor Radchenko y sus
   colaboradores; <https://orgmode.org>; GPL-3.0-or-later.  El runner lee
   la sintaxis Org de las notas (encabezados, etiquetas, palabras de

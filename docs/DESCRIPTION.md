@@ -120,7 +120,7 @@ most used come first, and the prefix alone shows the last ones opened.
 And when no note has the name typed, the last result offers to make one,
 by org-roam's own capture, so that my templates are used.  Emacs may ask
 which template, and emacsclient would wait for the answer, so the capture
-runs from a timer, after emacsclient has returned.
+ran from a timer, after emacsclient had returned (until stage 5).
 
 Trying it over D-Bus showed a trap of my own making: a runner started by
 hand while another held the name waited in D-Bus's queue, silent, and
@@ -154,20 +154,21 @@ as the tagger's, so that GitHub can show them as verified.
 
 A new note could be made only at the end of a search, as its last match,
 and only when no note had that name.  To make one without searching,
-`org !new` gives a single match, "New org-roam note", that opens
-org-roam's capture.  A title may follow the keyword; without one, Emacs
-asks for it in the minibuffer before the capture begins.  The first try
-locked Emacs: the question was asked from a timer, where C-g does
-nothing, and Emacs 31 enters a "single-keyboard mode" when the minibuffer
-opens outside a command, which here left the frame locked ("Frame is
-locked").  I reproduced it with a separate Emacs daemon, a frame in a
-terminal and stand-ins for org-roam's functions, and tried three ways.
-Asking while Emacs handles emacsclient's request hangs in the same way;
-handing a command to Emacs' command loop never reaches the frame.  What
-works is to ask in the timer with both things turned off for that one
-question (`inhibit-quit` and `multiple-terminals-merge-keyboards`, bound
-with `let`, so the user's settings stay as they are): the title reaches
-the capture, and C-g cancels the note.  After the
+`org !new` gives a single match, "New org-roam note".  My first try
+asked for the title in Emacs' minibuffer, from the same timer that
+started the capture, and it locked Emacs: in a timer C-g does nothing,
+and Emacs 31 enters a "single-keyboard mode" when the minibuffer opens
+outside a command, which left the frame locked ("Frame is locked").  I
+reproduced it with a separate Emacs daemon, a frame in a terminal and
+stand-ins for org-roam's functions.  Binding `inhibit-quit` and
+`multiple-terminals-merge-keyboards` around the question made it work
+there, but not in the real window.  So I made it simpler: the runner
+opens a new frame (`emacsclient -c`) and calls `org-roam-node-find` in
+it, with the title already typed if one follows the keyword.  The
+question then belongs to that frame, C-g works as anywhere else, and
+org-roam does the rest as usual (it also lets one pick a note that is
+already there).  The last match of a search, "New note: WORDS", went the
+same way, and the timer is gone.  After the
 keyword the rest is the title as it was typed, so `#` is not a tag there,
 as it is in a search.  The keyword, `!new` as usual, became a setting,
 beside the prefix in the settings app; like the prefix it is one word,

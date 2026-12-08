@@ -46,35 +46,14 @@ def emacs_eval(file: str, line: int) -> str:
   t)"""
 
 
-def capture_eval(title: str = '') -> str:
-    """What makes a new note titled TITLE: org-roam's capture, with its
-    templates, as org-roam-node-find does for a title it does not know.
-    It runs from a timer, so that emacsclient does not wait for the
-    capture (which may ask for a template).  Without TITLE, Emacs asks for
-    it first, in that timer; C-g there cancels the note."""
-    if title.strip():
-        name = _elisp(title)
-    else:
-        # Sin título, lo pide el minibúfer.  En un temporizador C-g no
-        # sirve (inhibit-quit es t), y Emacs 31 bloquea el marco («Frame
-        # is locked») al entrar al minibúfer fuera de una orden: las dos
-        # cosas se apagan solo para esta pregunta.  C-g da nil: sin nota
-        name = ('(condition-case nil\n'
-                '                 (let ((inhibit-quit nil)\n'
-                '                       (multiple-terminals-merge-keyboards t))\n'
-                '                   (read-string "Title of the new note: "))\n'
-                '               (quit nil))')
-    return f"""(progn
-  {_RAISE}
-  (run-at-time 0 nil
-    (lambda ()
-      (let ((title {name}))
-        (when (and title (not (string-blank-p title)))
-          (require 'org-roam)
-          (org-roam-capture-
-           :node (org-roam-node-create :title title)
-           :props '(:finalize find-file))))))
-  t)"""
+def node_find_eval(title: str = '') -> str:
+    """What makes a new note: org-roam-node-find, which asks for the note
+    (with TITLE already typed, if there is one) and makes it by org-roam's
+    capture when there is no note of that name.  It runs in a frame of its
+    own (see new_note)."""
+    # Con título, ya escrito en la pregunta (initial-input)
+    initial = _elisp(title.strip()) if title.strip() else 'nil'
+    return f"(progn (require 'org-roam) (org-roam-node-find nil {initial}))"
 
 
 def editor_command(editor: str, file: str, line: int) -> list[str]:
@@ -87,12 +66,12 @@ def editor_command(editor: str, file: str, line: int) -> list[str]:
             for a in args]
 
 
-def _emacs(form: str, fallback: list[str]) -> None:
+def _emacs(form: str, fallback: list[str], frame: str = '-r') -> None:
     """FORM evaluated by the Emacs that runs, or else FALLBACK (a new
-    Emacs) started."""
+    Emacs) started.  FRAME is -r (the frame there is) or -c (a new one)."""
     # (emacsclient falla si no hay un servidor de Emacs corriendo)
     try:
-        done = subprocess.run(['emacsclient', '-n', '-r', '--eval', form],
+        done = subprocess.run(['emacsclient', '-n', frame, '--eval', form],
                               stdout=subprocess.DEVNULL,
                               stderr=subprocess.DEVNULL, timeout=15)
         if done.returncode == 0:
@@ -126,8 +105,10 @@ def open_note(file: str, line: int, editor: str = '') -> None:
 
 
 def new_note(title: str = '') -> None:
-    """A new org-roam note titled TITLE (or the title Emacs asks for), by
-    the capture of org-roam (in Emacs, whatever the editor of the
-    settings: the capture is org-roam's)."""
-    form = capture_eval(title)
-    _later(lambda: _emacs(form, ['emacs', '--eval', form]))
+    """A new org-roam note: org-roam-node-find in a new Emacs frame, with
+    TITLE already typed (in Emacs, whatever the editor of the settings).
+    A frame of its own: there the question belongs to the frame, and
+    Emacs 31 does not lock it, as it did with a question asked from a
+    timer in the frame that was there."""
+    form = node_find_eval(title)
+    _later(lambda: _emacs(form, ['emacs', '--eval', form], frame='-c'))

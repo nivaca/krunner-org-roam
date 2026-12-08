@@ -33,8 +33,8 @@ Programs and formats
   table `files` of org-roam's SQLite database, to know which notes are
   indexed.  It reads `ROAM_ALIASES` as org-roam does (words, or several in
   double quotes) and leaves out what has `ROAM_EXCLUDE`, as org-roam does.
-  It makes new notes by calling org-roam's own functions
-  (`org-roam-capture-`, `org-roam-node-create`) in the running Emacs.
+  It makes new notes by calling org-roam's own command
+  (`org-roam-node-find`) in a new frame of the running Emacs.
 - **Org mode** — Carsten Dominik, Bastien Guerry, Ihor Radchenko and its
   contributors; <https://orgmode.org>; GPL-3.0-or-later.  The runner
   parses the Org syntax of the notes (headlines, tags, TODO keywords,

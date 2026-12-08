@@ -146,8 +146,8 @@ class Dialog:
         # La nota nueva
         self.new_note = tk.BooleanVar(value=saved.new_note)
         ttk.Checkbutton(frame, variable=self.new_note, text=(
-            'Offer a new note with what was typed (org-roam capture, in '
-            'Emacs)')).grid(row=7, column=1, columnspan=2, sticky='w',
+            'Offer a new note with what was typed (org-roam-node-find, '
+            'in Emacs)')).grid(row=7, column=1, columnspan=2, sticky='w',
                             pady=4)
         self.note = ttk.Label(frame, style='Muted.TLabel', justify='left')
         self.note.grid(row=8, column=0, columnspan=3, sticky='w',
