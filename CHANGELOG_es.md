@@ -4,7 +4,7 @@ Los cambios notables de krunner-org-roam. Las versiones publicadas, con
 sus archivos, están en
 [GitHub](https://github.com/nivaca/krunner-org-roam/releases).
 
-## 1.0 — Sin publicar
+## 1.0 — 2026-12-08
 
 - Primera versión: los encabezados de las notas de org-roam en KRunner
   (KDE Plasma 6). Tras el prefijo `org`, unas palabras dan los

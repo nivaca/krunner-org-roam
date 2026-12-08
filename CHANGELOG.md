@@ -3,7 +3,7 @@
 All notable changes to krunner-org-roam. The releases, with their files,
 are on [GitHub](https://github.com/nivaca/krunner-org-roam/releases).
 
-## 1.0 — Unreleased
+## 1.0 — 2026-12-08
 
 - First version: the headlines of org-roam notes in KRunner (KDE
   Plasma 6). After the prefix `org`, some words give the headlines and
