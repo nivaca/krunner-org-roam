@@ -72,13 +72,12 @@ def menu() -> str:
     return ('[Desktop Entry]\nType=Application\n'
             'Name=org-roam in KRunner\n'
             'Name[es]=org-roam en KRunner\n'
-            'Comment=Settings of the org-roam runner, with a trial search\n'
-            'Comment[es]=Ajustes del lanzador de org-roam, con una búsqueda '
-            'de prueba\n'
+            'Comment=Settings of the org-roam runner\n'
+            'Comment[es]=Ajustes del lanzador de org-roam\n'
             f'Exec={command("settings_dialog.py")}\n'
             'Icon=emacs\n'
-            'Categories=Settings;Utility;\n'
-            'Keywords=org-roam;org;notes;krunner;emacs;\n')
+            # (sin Keywords: KRunner la ofrecería en cada búsqueda «org …»)
+            'Categories=Settings;Utility;\n')
 
 
 def service() -> str:
