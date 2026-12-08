@@ -11,7 +11,7 @@
 # version of the program is this spec's Version (tools/release.py reads it).
 
 Name:           krunner-org-roam
-Version:        1.1
+Version:        1.1.1
 Release:        1%{?dist}
 Summary:        The headlines of org-roam notes in KRunner
 
@@ -105,6 +105,9 @@ cd -
 %{_datadir}/applications/krunner-org-roam-settings.desktop
 
 %changelog
+* Tue Dec 08 2026 Nicolas Vaughan <nicolasvaughan@proton.me> - 1.1.1-1
+- "New org-roam note" from the first letter of the keyword (org !, org !n...)
+
 * Tue Dec 08 2026 Nicolas Vaughan <nicolasvaughan@proton.me> - 1.1-1
 - org !new [TITLE]: a new note without searching, by org-roam-node-find in a new
   Emacs frame; the keyword is a setting

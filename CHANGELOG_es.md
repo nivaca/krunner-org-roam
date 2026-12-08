@@ -4,7 +4,7 @@ Los cambios notables de krunner-org-roam. Las versiones publicadas, con
 sus archivos, están en
 [GitHub](https://github.com/nivaca/krunner-org-roam/releases).
 
-## Sin publicar
+## 1.1.1 — 2026-12-08
 
 - «New org-roam note» aparece desde la primera letra de la palabra
   (`org !`, `org !n`, `org !ne`), para que otros complementos de KRunner,

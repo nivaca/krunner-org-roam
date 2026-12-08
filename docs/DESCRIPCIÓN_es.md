@@ -1,4 +1,4 @@
-# krunner-org-roam 1.1: descripción
+# krunner-org-roam 1.1.1: descripción
 
 ## Análisis
 

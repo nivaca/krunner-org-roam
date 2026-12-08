@@ -3,7 +3,7 @@
 All notable changes to krunner-org-roam. The releases, with their files,
 are on [GitHub](https://github.com/nivaca/krunner-org-roam/releases).
 
-## Unreleased
+## 1.1.1 — 2026-12-08
 
 - "New org-roam note" is offered from the first letter of the keyword
   (`org !`, `org !n`, `org !ne`), so that other KRunner plugins, such as
