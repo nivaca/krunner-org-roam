@@ -125,10 +125,16 @@ def new_title(text: str) -> str:
 def asks_new(text: str, keyword: str) -> str | None:
     """The title of the new note that TEXT asks for with KEYWORD ('' for
     the keyword alone, when Emacs asks for it), or None if TEXT is not
-    that: org !new Ockham on supposition."""
+    that: org !new Ockham on supposition.  While the keyword is being
+    typed (!, !n, !ne, with nothing after it) it is asked for already, if
+    the keyword begins with a sign: a word like "new" would take "n"."""
     word, _, rest = text.strip().partition(' ')
-    if word.lower() != keyword.lower():
-        return None
+    word, keyword = word.lower(), keyword.lower()
+    if word != keyword:
+        # A medio escribir: solo la palabra, y solo si empieza con un signo
+        typing = (not rest.strip() and word and keyword.startswith(word)
+                  and not keyword[0].isalnum())
+        return '' if typing else None
     # (el resto, tal como se escribió: aquí # no marca etiquetas)
     return rest.strip()
 

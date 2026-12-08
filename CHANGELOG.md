@@ -3,6 +3,13 @@
 All notable changes to krunner-org-roam. The releases, with their files,
 are on [GitHub](https://github.com/nivaca/krunner-org-roam/releases).
 
+## Unreleased
+
+- "New org-roam note" is offered from the first letter of the keyword
+  (`org !`, `org !n`, `org !ne`), so that other KRunner plugins, such as
+  file search, do not take the first row while it is typed; this only
+  when the keyword begins with a sign, as `!new` does.
+
 ## 1.1 — 2026-12-08
 
 - `org !new` makes a new note without searching: its only match opens a

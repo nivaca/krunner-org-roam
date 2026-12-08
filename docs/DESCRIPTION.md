@@ -181,8 +181,17 @@ waits, the server serves no one else).  Now the runner tries the
 server's socket instead of asking Emacs anything: the socket accepts a
 connection even when Emacs is busy, and only when it is not there does
 the runner start an Emacs.  The new frame is started and left alone, as
-it may stay open as long as one likes.  After the
-keyword the rest is the title as it was typed, so `#` is not a tag there,
+it may stay open as long as one likes.
+
+While `!new` was being typed, the runner searched for `!`, `!n` and
+`!ne` (punctuation does not count in a search, so for "ne"), and other
+plugins of KRunner, file search among them, took the first row; the
+first try of `org !new` opened a note that had "new" in its title.  So
+the match for a new note now shows from the first letter of the keyword,
+when nothing follows it.  Only for a keyword that begins with a sign: a
+plain word such as `new` would take every search that begins with "n".
+
+After the keyword the rest is the title as it was typed, so `#` is not a tag there,
 as it is in a search.  The keyword, `!new` as usual, became a setting,
 beside the prefix in the settings app; like the prefix it is one word,
 and it is compared without regard to case.  It works even when the new
@@ -192,7 +201,7 @@ is another thing.
 Testing
 -------
 
-The program has 100 tests in `tests/`.  They check the parsing of a note
+The program has 101 tests in `tests/`.  They check the parsing of a note
 (title, tags, IDs after a planning line, TODO words, links, inherited
 tags, aliases, excluded headlines, a note that begins at the second
 level), the reading of an org-roam database made for the test (and the

@@ -79,6 +79,17 @@ class TestHelpers(unittest.TestCase):
         self.assertIsNone(kr.asks_new('!newer idea', '!new'))
         self.assertIsNone(kr.asks_new('idea !new', '!new'))
 
+    def test_asks_new_while_typing(self):
+        # (mientras se escribe la palabra, ya se ofrece la nota nueva)
+        for typed in ('!', '!n', '!NE', ' !ne '):
+            self.assertEqual(kr.asks_new(typed, '!new'), '', typed)
+        # Con algo después es una búsqueda, y sin signo no vale a medias
+        self.assertIsNone(kr.asks_new('!ne idea', '!new'))
+        self.assertIsNone(kr.asks_new('!x', '!new'))
+        self.assertIsNone(kr.asks_new('n', 'new'))
+        self.assertIsNone(kr.asks_new('ne', 'new'))
+        self.assertEqual(kr.asks_new('new', 'new'), '')
+
 
 class TestRunner(unittest.TestCase):
 

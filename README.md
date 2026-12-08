@@ -49,7 +49,9 @@ Ockham on supposition`, the match is "New note: Ockham on supposition",
 and the title is already typed in the question (here `#` is part of the
 title, not a tag).  It works whether or not the last match of a search
 offers a new note; the keyword, `!new` as usual, can be changed in the
-settings.
+settings.  The match is there from the first letter of the keyword
+(`org !`, `org !n`...), so nothing else takes its place while you type
+it; this only when the keyword begins with a sign, as `!new` does.
 
 Which notes
 -----------

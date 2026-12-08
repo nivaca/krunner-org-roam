@@ -4,6 +4,13 @@ Los cambios notables de krunner-org-roam. Las versiones publicadas, con
 sus archivos, están en
 [GitHub](https://github.com/nivaca/krunner-org-roam/releases).
 
+## Sin publicar
+
+- «New org-roam note» aparece desde la primera letra de la palabra
+  (`org !`, `org !n`, `org !ne`), para que otros complementos de KRunner,
+  como la búsqueda de archivos, no ocupen la primera fila mientras se
+  escribe; solo cuando la palabra empieza con un signo, como `!new`.
+
 ## 1.1 — 2026-12-08
 
 - `org !new` crea una nota nueva sin buscar: su único resultado abre un
