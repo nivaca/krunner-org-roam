@@ -3,13 +3,12 @@
 All notable changes to krunner-org-roam. The releases, with their files,
 are on [GitHub](https://github.com/nivaca/krunner-org-roam/releases).
 
-## Unreleased
+## 1.0.1 — 2026-12-08
 
 - The release script (`tools/release.py`) makes the tag with
   nicolasvaughan@proton.me, the address of the signing key, as the
   tagger's, so that GitHub shows the tag as verified; the commits keep
   their own address.
-
 - The licence is in `LICENSE` (it was `LICENCE.txt`).
 - `docs/THIRD-PARTY.md` and `docs/TERCEROS_es.md` list the free software
   the runner uses, with its authors and licences.

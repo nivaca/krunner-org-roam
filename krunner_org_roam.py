@@ -40,7 +40,7 @@ import runner_settings
 if sys.version_info < (3, 14):
     sys.exit('krunner-org-roam needs Python 3.14 or later.')
 
-VERSION = '1.0'
+VERSION = '1.0.1'
 SERVICE = 'io.github.nivaca.OrgRoamKRunner'
 PATH = '/runner'
 IFACE = 'org.kde.krunner1'

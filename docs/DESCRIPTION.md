@@ -143,6 +143,12 @@ the installed runner for it.  Unlike krunner-py-words, the package needs
 no other program of mine: Emacs is only recommended, since another editor
 can be set.
 
+The version 1.0.1 came the same day, with no change to the program.  The
+licence moved to `LICENSE`, the free software the runner uses and what it
+follows of org-roam got a list of their own, the README gave the DOI of
+the deposit, and the tags began to carry the address of the signing key
+as the tagger's, so that GitHub can show them as verified.
+
 Testing
 -------
 

@@ -4,13 +4,12 @@ Los cambios notables de krunner-org-roam. Las versiones publicadas, con
 sus archivos, están en
 [GitHub](https://github.com/nivaca/krunner-org-roam/releases).
 
-## Sin publicar
+## 1.0.1 — 2026-12-08
 
 - El guion de publicación (`tools/release.py`) pone la etiqueta con
   nicolasvaughan@proton.me, la dirección de la clave de firma, como la de
   quien etiqueta, para que GitHub la muestre como verificada; los commits
   conservan la suya.
-
 - La licencia está en `LICENSE` (era `LICENCE.txt`).
 - `docs/THIRD-PARTY.md` y `docs/TERCEROS_es.md` listan el software libre
   que usa el runner, con sus autores y licencias.

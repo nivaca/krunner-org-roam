@@ -11,7 +11,7 @@
 # version of the program is this spec's Version (tools/release.py reads it).
 
 Name:           krunner-org-roam
-Version:        1.0
+Version:        1.0.1
 Release:        1%{?dist}
 Summary:        The headlines of org-roam notes in KRunner
 
@@ -105,6 +105,10 @@ cd -
 %{_datadir}/applications/krunner-org-roam-settings.desktop
 
 %changelog
+* Tue Dec 08 2026 Nicolas Vaughan <nicolasvaughan@proton.me> - 1.0.1-1
+- The licence in LICENSE; the list of third-party software; the DOI in the
+  README; the tag signed with the key's address as the tagger's
+
 * Tue Dec 08 2026 Nicolas Vaughan <nicolasvaughan@proton.me> - 1.0-1
 - First package: the runner, started by D-Bus, for every user; its
   settings app in the application menu
