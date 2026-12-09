@@ -99,7 +99,7 @@ SUMS = os.path.join(OUT, "SHA256SUMS")
 
 #  Quien firma la etiqueta lleva el correo de la clave, para que
 #  GitHub la muestre como verificada (no cambia el de los commits)
-TAGGER = ("-c", "user.email=nicolasvaughan@proton.me")
+TAGGER = ("-c", "user.email=nivaca@fastmail.com")
 
 
 def zip_file() -> str:
