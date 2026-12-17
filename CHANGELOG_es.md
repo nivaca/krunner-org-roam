@@ -4,6 +4,15 @@ Los cambios notables de krunner-org-roam. Las versiones publicadas, con
 sus archivos, están en
 [GitHub](https://github.com/nivaca/krunner-org-roam/releases).
 
+## Sin publicar
+
+- El depósito de Zenodo lleva el código de la etiqueta en un `.zip`
+  (`krunner-org-roam-VERSIÓN-source.zip`, hecho con `git archive`), con su
+  firma, un `SHA256SUMS` firmado y la clave pública; antes era un `.tar.gz`.
+  `dist/` ya no guarda una copia: el ZIP de la versión, que se guarda allí,
+  tiene los mismos archivos. `tools/zenodo.py` sigue aceptando un depósito
+  con `.tar.gz`, como los borradores de antes.
+
 ## 1.1.1 — 2026-12-08
 
 - «New org-roam note» aparece desde la primera letra de la palabra

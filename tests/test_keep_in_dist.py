@@ -1,5 +1,6 @@
-"""Pruebas de tools/release.py --keep-in-dist: dist/ guarda el ZIP y el
-.tar.gz del código más recientes, en lugar de los viejos, junto al RPM."""
+"""Pruebas de tools/release.py --keep-in-dist: dist/ guarda el ZIP del
+código más reciente, en lugar de los viejos, junto al RPM; el código fuente
+del depósito (.tar.gz) ya no se guarda allí."""
 
 import importlib.util
 import os
@@ -19,8 +20,9 @@ def load_release():
 
 class KeepInDistTests(unittest.TestCase):
 
-    def test_newest_tarball_replaces_older(self):
-        """dist/ keeps the newest ZIP and source tarball; the RPM there stays."""
+    def test_newest_zip_replaces_older(self):
+        """dist/ keeps the newest ZIP; the RPM there stays, and an old source
+        tarball is deleted."""
         release = load_release()
         with tempfile.TemporaryDirectory() as tmp:
             for made, _ in release.kept():
@@ -37,7 +39,6 @@ class KeepInDistTests(unittest.TestCase):
             self.assertEqual(release.keep_in_dist(tmp), 0)
             self.assertEqual(sorted(os.listdir(dist)), sorted([
                 "krunner-org-roam-0.0.1-1.fc45.noarch.rpm",
-                f"krunner-org-roam-{release.VERSION}-source.tar.gz",
                 f"krunner-org-roam-{release.VERSION}.zip"]))
 
     def test_zip_is_published(self):
@@ -45,10 +46,10 @@ class KeepInDistTests(unittest.TestCase):
         release = load_release()
         self.assertEqual(release.zip_file(), os.path.join(
             "build", "release", f"krunner-org-roam-{release.VERSION}.zip"))
-        self.assertIn(release.zip_file(), [made for made, _ in release.kept()])
+        self.assertEqual([made for made, _ in release.kept()], [release.zip_file()])
 
-    def test_missing_tarball(self):
-        """Without the ZIP or the tarball it fails."""
+    def test_missing_zip(self):
+        """Without the ZIP it fails."""
         release = load_release()
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(release.keep_in_dist(tmp), 1)

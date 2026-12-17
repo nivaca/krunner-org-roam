@@ -48,12 +48,12 @@ En orden, cada paso solo si hace falta:
    adjunta los archivos, en lugar de los que tengan el mismo nombre.
 
 Terminada la publicación, en dist/ quedan solo el RPM (que
-packaging/build-rpm.sh copia allí y deja también en build/rpm/), el ZIP
-del código (de build/release/) y el código fuente del depósito
-(NOMBRE-VERSIÓN-source.tar.gz, de build/zenodo/), cada uno en lugar de los
-de versiones anteriores; al final se borran build/release/ (donde se hacen
-el ZIP, SHA256SUMS y su firma) y build/zenodo/, porque GitHub y Zenodo
-ya tienen lo demás.
+packaging/build-rpm.sh copia allí y deja también en build/rpm/) y el ZIP
+del código (de build/release/), cada uno en lugar de los de versiones
+anteriores; el código fuente del depósito, que tiene los mismos archivos
+que el ZIP, no se guarda allí.  Al final se borran build/release/ (donde
+se hacen el ZIP, SHA256SUMS y su firma) y build/zenodo/, porque GitHub y
+Zenodo ya tienen lo demás.
 
 Antes de hacer nada, muestra las órdenes que va a correr y pregunta; con
 --yes no pregunta, y con --dry-run solo las muestra.  Las notas de una
@@ -110,9 +110,13 @@ def zip_file() -> str:
 #  What dist/ keeps besides the RPM, the newest of each kind: (file, pattern
 #  of the older ones). VERSION is set below, so this is a function.
 def kept() -> tuple[tuple[str, str], ...]:
-    return ((zip_file(), f"{NAME}-*.zip"),
-            (os.path.join("build", "zenodo", f"{NAME}-{VERSION}-source.tar.gz"),
-             f"{NAME}-*-source.tar.gz"))
+    return ((zip_file(), f"{NAME}-*.zip"),)
+
+
+#  Lo que dist/ ya no guarda: el código fuente del depósito (lo mismo que el
+#  ZIP), que se borra si queda alguno de antes.
+NOT_KEPT = (f"{NAME}-*-source.tar.gz",)
+
 COPR_PROJECT = NAME             # (of the copr-cli user, nivaca)
 
 
@@ -374,10 +378,10 @@ class Release:
         self.run_plan()
 
     def clean_up(self):
-        """Once all is published: dist/ keeps the RPM (copied by build-rpm.sh),
-        the ZIP and the source tarball, the newest of each; the rest of build/
-        is deleted, as it is on GitHub and on Zenodo."""
-        self.plan("Keep the ZIP and the source tarball in dist/, in place of older ones",
+        """Once all is published: dist/ keeps the RPM (copied by build-rpm.sh)
+        and the ZIP, the newest of each; the rest of build/ is deleted, as it
+        is on GitHub and on Zenodo."""
+        self.plan("Keep the ZIP in dist/, in place of older ones",
                   sys.executable, os.path.join("tools", "release.py"), "--keep-in-dist")
         self.plan("Delete what was published from build/ (only the RPM stays there)",
                   "rm", "-rf", OUT, os.path.join("build", "zenodo"))
@@ -413,9 +417,8 @@ def main(argv=None):
                         help="(the upload to Zenodo is made always now, unless --no-zenodo: kept "
                              "for older scripts)")
     parser.add_argument("--keep-in-dist", action="store_true",
-                        help="only copy the ZIP of build/release/ and the source tarball of "
-                             "build/zenodo/ to dist/, in place of older ones (the release does "
-                             "it at the end)")
+                        help="only copy the ZIP of build/release/ to dist/, in place of "
+                             "older ones (the release does it at the end)")
     parser.add_argument("-n", "--dry-run", action="store_true", help="only show the commands")
     parser.add_argument("-y", "--yes", action="store_true",
                         help="do not ask before running them")
@@ -428,8 +431,8 @@ def main(argv=None):
 
 
 def keep_in_dist(root: str = ROOT) -> int:
-    """Copies the ZIP of build/release/ and the source tarball of
-    build/zenodo/ to dist/, deleting their older versions there."""
+    """Copies the ZIP of build/release/ to dist/, deleting its older
+    versions there, and the source tarballs dist/ no longer keeps."""
     # Copias, no movimientos: la publicación borra build/ después.
     dist = os.path.join(root, "dist")
     os.makedirs(dist, exist_ok=True)
@@ -444,6 +447,11 @@ def keep_in_dist(root: str = ROOT) -> int:
                 os.remove(old)
         shutil.copy2(source, os.path.join(dist, name))
         print(f"Kept {name} in dist/")
+    # Fuera los de clases que ya no se guardan
+    for pattern in NOT_KEPT:
+        for old in glob.glob(os.path.join(dist, pattern)):
+            os.remove(old)
+            print(f"Deleted {os.path.basename(old)} from dist/")
     return 0
 
 

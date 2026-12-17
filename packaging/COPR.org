@@ -144,8 +144,8 @@ gpg --edit-key 81870643CA221AF90C30554EBE6832CD35994948 trust                   
    and waits for the build, and only then tags, pushes and attaches all
    the files and the key to the release on GitHub. If the COPR build
    fails, nothing is published.
-   At the end it copies the ZIP and the source tarball of the deposit into
-   =dist/=, beside the RPM's copy, in place of older ones, and deletes
+   At the end it copies the ZIP into =dist/=, beside the RPM's copy, in
+   place of older ones, and deletes
    =build/release/= (where =SHA256SUMS= is made) and =build/zenodo/=.
    =--no-copr= leaves the COPR step out; to do it by hand:
    #+begin_src sh
